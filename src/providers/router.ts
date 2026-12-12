@@ -26,6 +26,7 @@ import { finnhubCompanyAdapter } from "./finnhub/company-adapter";
 import { yahooFinanceClient } from "@/services/yahoo/yahoo-finance-client";
 import { deterministicE2EProvider } from "./testing/deterministic-e2e-provider";
 import { canonicalizeSearchInstrument } from "@/lib/instrument-identity";
+import { sanitizeTechnicalBars } from "@/engines/technical/terminal";
 import type {
   FundamentalsProvider,
   MarketDataProvider,
@@ -38,7 +39,7 @@ import type {
   StatementKind,
   StatementPeriod,
 } from "./types";
-import type { ChartRange, ResolvedInstrument } from "@/types";
+import type { ChartRange, MarketChartPoint, ResolvedInstrument } from "@/types";
 
 const marketAdapters = {
   massive: new MassiveMarketDataAdapter(),
@@ -53,6 +54,20 @@ const macroAdapters = { fmp: new FmpMacroAdapter(), "alpha-vantage": new AlphaVa
 const capabilityBlocks = new Map<string, number>();
 
 function unique<T>(values: T[]) { return [...new Set(values)]; }
+
+export function historicalCoverageYears(points: MarketChartPoint[]) {
+  if (points.length < 2) return 0;
+  const first = Date.parse(points[0]!.timestamp);
+  const last = Date.parse(points.at(-1)!.timestamp);
+  return Number.isFinite(first) && Number.isFinite(last) && last >= first ? (last - first) / (365.2425 * 86_400_000) : 0;
+}
+
+export function technicalHistorySpansBounds(points: MarketChartPoint[], symbol: string, interval: string, bounds: { from: string; to: string }) {
+  if (!points.length) return false;
+  const minutes: Record<string, number> = { "1m": 1, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240, "1d": 1440, "1wk": 10080 };
+  const tolerance = symbol.endsWith("-USD") ? (minutes[interval] ?? 0) * 60_000 * 1.5 : 4 * 86_400_000;
+  return Date.parse(points[0].timestamp) <= Date.parse(bounds.from) + tolerance && Date.parse(points.at(-1)!.timestamp) >= Date.parse(bounds.to) - tolerance;
+}
 
 function mappedSymbol(instrument: ResolvedInstrument, provider: ProviderName) {
   const candidates = instrument.mappings.filter((mapping) => mapping.provider === provider);
@@ -83,6 +98,10 @@ async function firstAvailable<T>(operation: string, symbol: string | undefined, 
 }
 
 export class FinancialProviderRouter {
+  // Small, expiring containment index over the existing provider cache. It
+  // avoids refetching a full source window when only the display contracts.
+  // Cold instances still use providerCached (Redis/LKG/single-flight).
+  private historyWindows = new Map<string, { bounds: { from: string; to: string }; expires: number; result: Promise<ProviderResult<import("@/types").MarketChartDto>> }>();
   private marketOrder(): MarketDataProvider[] {
     const env = getServerEnvironment();
     return unique([env.MARKET_DATA_PRIMARY_PROVIDER, env.MARKET_DATA_FALLBACK_PROVIDER, "yahoo", "fmp", "eodhd"] as const).map((name) => marketAdapters[name]);
@@ -129,6 +148,89 @@ export class FinancialProviderRouter {
     const order = this.marketOrder();
     const intraday = range === "1D" || range === "5D";
     return providerCached(`chart:${symbol}:${range}:${interval ?? "auto"}`, { freshSeconds: intraday ? 10 : 900, staleSeconds: intraday ? 60 : 21_600 }, () => firstAvailable("chart", symbol, order.map((adapter) => ({ name: adapter.name, configured: adapter.isConfigured(), supported: adapter.supportsSymbol(symbol), task: () => adapter.getHistoricalBars(symbol, range, interval) }))));
+  }
+
+  technicalChart(symbolInput: string, range: ChartRange, interval: string | null, preferredYears: number) {
+    const symbol = normalizeSymbol(symbolInput);
+    const fixture = deterministicE2EProvider(); if (fixture) return fixture.chart(symbol, range, interval);
+    const order = this.marketOrder();
+    return providerCached(`technical-chart:v1:${symbol}:${range}:${interval ?? "auto"}:${preferredYears}`, { freshSeconds: 900, staleSeconds: 21_600 }, async () => {
+      let best: Awaited<ReturnType<MarketDataProvider["getHistoricalBars"]>> | null = null;
+      let lastError: unknown = null;
+      for (let index = 0; index < order.length; index += 1) {
+        const adapter = order[index];
+        if (!adapter.isConfigured() || !adapter.supportsSymbol(symbol)) continue;
+        try {
+          const candidate = await adapter.getHistoricalBars(symbol, range, interval);
+          if (candidate.data.points.length < 2) continue;
+          if (!best || candidate.data.points.length > best.data.points.length) best = { ...candidate, meta: { ...candidate.meta, isFallback: index > 0 } };
+          const spanYears = historicalCoverageYears(candidate.data.points);
+          if (spanYears >= preferredYears * 0.9) return { ...candidate, meta: { ...candidate.meta, isFallback: index > 0 } };
+        } catch (error) {
+          lastError = error;
+          structuredLog("warn", "provider.router.technical-history.fallback", { provider: adapter.name, operation: "technical-chart", symbol, code: error instanceof ProviderError ? error.code : "UPSTREAM_UNAVAILABLE" });
+        }
+      }
+      if (best) return best;
+      throw lastError ?? new ProviderError("yahoo", "NOT_FOUND", "Storico sufficiente non disponibile per Technical V4.", false, 404);
+    });
+  }
+
+  /** V5 bounds-aware history uses the existing adapter order/cache/LKG/single-flight. */
+  async technicalHistory(symbolInput: string, range: ChartRange, interval: string, bounds: { from: string; to: string }, allowHourlySource = false) {
+    const symbol = normalizeSymbol(symbolInput);
+    const fixture = deterministicE2EProvider();
+    if (fixture) return fixture.chart(symbol, range, interval, bounds);
+    const identity = `${symbol}:${interval}:${allowHourlySource}`;
+    for (const [key, window] of this.historyWindows) {
+      if (window.expires <= Date.now()) { this.historyWindows.delete(key); continue; }
+      if (key.startsWith(`${identity}:`) && Date.parse(window.bounds.from) <= Date.parse(bounds.from) && Date.parse(window.bounds.to) >= Date.parse(bounds.to)) {
+        const result = await window.result;
+        if (result.meta.freshnessType === "STALE" || result.meta.freshness === "stale" || Date.parse(result.meta.fetchedAt) + 60_000 <= Date.now()) { this.historyWindows.delete(key); continue; }
+        // Never combine providers or alter their price/volume/adjustment policy.
+        return { ...result, meta: { ...result.meta, freshness: "cached" as const, freshnessType: "CACHED" as const }, data: { ...result.data, range, points: result.data.points.filter((bar) => Date.parse(bar.timestamp) >= Date.parse(bounds.from) && Date.parse(bar.timestamp) <= Date.parse(bounds.to)) } };
+      }
+    }
+    const key = `${identity}:${bounds.from}:${bounds.to}`;
+    const expires = Date.now() + 60_000;
+    const result = providerCached(`technical-history:v5-audited:${symbol}:${interval}:${bounds.from}:${bounds.to}:${allowHourlySource}`, { freshSeconds: 60, staleSeconds: 1800 }, async () => {
+      let best: Awaited<ReturnType<MarketDataProvider["getHistoricalBars"]>> | null = null;
+      let lastError: unknown;
+      const order = this.marketOrder();
+      for (let index = 0; index < order.length; index++) {
+        const adapter = order[index];
+        if (!adapter.supportsHistoryBounds || !adapter.isConfigured() || !adapter.supportsSymbol(symbol)) continue;
+        try {
+          const sourceInterval = allowHourlySource && interval === "30m" && adapter.name === "yahoo" ? "1h" : interval;
+          const raw = await adapter.getHistoricalBars(symbol, range, sourceInterval, bounds);
+          const candidate = { ...raw, data: { ...raw.data, points: sanitizeTechnicalBars(raw.data.points) } };
+          if (candidate.data.symbol !== symbol || candidate.data.interval !== sourceInterval || !candidate.data.points.length) continue;
+          const result = { ...candidate, meta: { ...candidate.meta, isFallback: index > 0 } };
+          const start = Date.parse(candidate.data.points[0].timestamp);
+          if (!best || start < Date.parse(best.data.points[0].timestamp)) best = result;
+          if (candidate.data.historyComplete !== false && technicalHistorySpansBounds(candidate.data.points, symbol, sourceInterval, bounds)) return result;
+        } catch (error) {
+          lastError = error;
+          structuredLog("warn", "provider.technical-history.fallback", { provider: adapter.name, operation: "technical-history", symbol, code: error instanceof ProviderError ? error.code : "UPSTREAM_UNAVAILABLE" });
+        }
+      }
+      if (best) return best;
+      throw lastError ?? new ProviderError("yahoo", "NOT_FOUND", "Verified history is unavailable for this interval and range.", false, 404);
+    });
+    const window = { bounds: { ...bounds }, expires, result };
+    this.historyWindows.set(key, window);
+    if (this.historyWindows.size > 16) this.historyWindows.delete(this.historyWindows.keys().next().value!);
+    try {
+      const value = await result;
+      const fetchedAt = Date.parse(value.meta.fetchedAt);
+      if (Number.isFinite(fetchedAt)) window.expires = Math.min(window.expires, fetchedAt + 60_000);
+      // A stale/LKG response must never become a fresh containment hit.
+      if (value.meta.freshnessType === "STALE" || value.meta.freshness === "stale") this.historyWindows.delete(key);
+      return value;
+    } catch (error) {
+      if (this.historyWindows.get(key) === window) this.historyWindows.delete(key);
+      throw error;
+    }
   }
 
   analyticsChart(symbolInput: string, range: ChartRange = "MAX", interval: string | null = "1d") {
