@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { gateEnabled } from "@/lib/server/access-gate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -6,7 +8,8 @@ export const metadata: Metadata = {
   description: "A responsive market analysis terminal with server-side financial data and explicit demo fallbacks.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  if (gateEnabled()) await connection();
   return (
     <html lang="en">
       <body>{children}</body>

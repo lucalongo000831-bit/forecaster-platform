@@ -6,7 +6,7 @@ import {
   Activity, BarChart3, Bell, BookOpen, CalendarDays, CandlestickChart, ChevronLeft,
   CircleDollarSign, Command, Gauge, Globe2, Grid3X3, Landmark, LayoutDashboard, Menu,
   FlaskConical, MessageCircle, Newspaper, PieChart, Search, Settings, Sparkles, Star,
-  TrendingUp, UserRound,
+  TrendingUp, UserRound, LockKeyhole,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { instrumentPath } from "@/lib";
@@ -23,15 +23,49 @@ const railItems = [
   ["/portfolio", "Portfolio", PieChart], ["/alerts", "Alerts", Bell], ["/backtest", "Backtest lab", FlaskConical], ["/settings", "Preferences", Settings],
 ] as const;
 
-export function AppShell({ children, data }: { children: React.ReactNode; data: ShellData }) {
+export function AppShell({ children, data, gated = false }: { children: React.ReactNode; data: ShellData; gated?: boolean }) {
   const { openKairo } = useKairoChat();
   const pathname = usePathname();
   const [searchOpen, setSearchOpen] = useState(false);
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const [lockState, setLockState] = useState<"idle" | "locking" | "error">("idle");
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [mobileRail, setMobileRail] = useState(false);
   const [query, setQuery] = useState("");
   const [marketStatus, setMarketStatus] = useState(() => ({ label: data.marketStatus, detail: data.marketClosesIn }));
+
+  useEffect(() => {
+    if (!gated) return;
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("kairo-access") : null;
+    if (channel) channel.onmessage = () => window.location.replace("/access");
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    return () => {
+      channel?.close();
+      window.removeEventListener("pageshow", restore);
+    };
+  }, [gated]);
+
+  async function lockPlatform() {
+    setLockState("locking");
+    try {
+      const response = await fetch("/api/access/lock", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+        redirect: "error", signal: AbortSignal.timeout(15000),
+      });
+      if (response.status !== 204) throw new Error();
+      if (typeof BroadcastChannel === "function") {
+        const channel = new BroadcastChannel("kairo-access");
+        channel.postMessage("locked");
+        channel.close();
+      }
+      window.location.replace("/access");
+    } catch {
+      setLockState("error");
+    }
+  }
 
   useEffect(() => {
     const handleKeys = (event: KeyboardEvent) => {
@@ -145,6 +179,10 @@ export function AppShell({ children, data }: { children: React.ReactNode; data: 
         <button className="overlay-backdrop" aria-label="Close launcher" onClick={() => setLauncherOpen(false)}/>
         <nav className="launcher" aria-label="Tools launcher">
           <div className="launcher-heading">Quick tools</div>
+          {gated && <button className="launcher-lock" disabled={lockState === "locking"} onClick={lockPlatform}>
+            <LockKeyhole size={20} aria-hidden="true"/>
+            <span aria-live="polite">{lockState === "locking" ? "Locking…" : lockState === "error" ? "Lock failed · Retry" : "Lock Platform"}</span>
+          </button>}
           {launcherItems.map(([href, label, Icon]) => <Link key={href + label} href={href} onClick={() => setLauncherOpen(false)}><Icon size={22}/><span>{label}</span></Link>)}
         </nav>
       </>}
