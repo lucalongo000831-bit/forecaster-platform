@@ -4,11 +4,17 @@ import { NextResponse } from "next/server";
 import type { RequestContext } from "./request-context";
 import { toAppError } from "./app-error";
 import { structuredLog } from "./logger";
+import { gateEnabled, privateHeaders } from "./access-gate";
 
 export function jsonSuccess<T>(data: T, context: RequestContext, init?: { status?: number; headers?: HeadersInit; meta?: Record<string, unknown> }) {
+  const headers = new Headers(init?.headers);
+  headers.set("X-Request-Id", context.requestId);
+  if (gateEnabled()) {
+    for (const [key, value] of Object.entries(privateHeaders)) headers.set(key, value);
+  }
   return NextResponse.json({ data, meta: { requestId: context.requestId, ...init?.meta } }, {
     status: init?.status ?? 200,
-    headers: { "X-Request-Id": context.requestId, ...init?.headers },
+    headers,
   });
 }
 
