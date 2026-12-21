@@ -1,0 +1,496 @@
+From 7175a734cd838c8ce1a4d73b59c8869cde9fc0e4 Mon Sep 17 00:00:00 2001
+From: Rachele Reverse <rachele@kairo.local>
+Date: Mon, 21 Dec 2026 22:07:08 +0000
+Subject: [PATCH] feat: COT, sector map and insider tracker pages
+
+---
+ src/app/(terminal)/cot/page.tsx        | 163 +++++++++++++++++++++++
+ src/app/(terminal)/insider/page.tsx    | 174 +++++++++++++++++++++++++
+ src/app/(terminal)/sector-map/page.tsx | 110 ++++++++++++++++
+ src/components/shell/app-shell.tsx     |   2 +-
+ 4 files changed, 448 insertions(+), 1 deletion(-)
+ create mode 100644 src/app/(terminal)/cot/page.tsx
+ create mode 100644 src/app/(terminal)/insider/page.tsx
+ create mode 100644 src/app/(terminal)/sector-map/page.tsx
+
+diff --git a/src/app/(terminal)/cot/page.tsx b/src/app/(terminal)/cot/page.tsx
+new file mode 100644
+index 0000000..fedb92d
+--- /dev/null
++++ b/src/app/(terminal)/cot/page.tsx
+@@ -0,0 +1,163 @@
++import Link from "next/link";
++
++import { cftcAdapter, cftcDatasetRegistry } from "@/providers/data-v2/intelligence-adapters";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++export const maxDuration = 60;
++
++type Dataset = keyof typeof cftcDatasetRegistry;
++
++const DATASETS: Record<Dataset, string> = {
++  legacyFuturesOnly: "Legacy — futures only",
++  disaggregatedFuturesOnly: "Disaggregated — futures only",
++  tradersInFinancialFuturesOnly: "Traders in Financial Futures",
++};
++
++interface CotRow {
++  market: string;
++  date: string;
++  openInterest: number | null;
++  specLong: number | null;
++  specShort: number | null;
++  commLong: number | null;
++  commShort: number | null;
++}
++
++function num(row: Record<string, unknown>, keys: string[]) {
++  for (const key of keys) {
++    const value = Number(row[key]);
++    if (row[key] !== undefined && Number.isFinite(value)) return value;
++  }
++  return null;
++}
++
++function parse(row: Record<string, unknown>): CotRow | null {
++  const market = String(row.market_and_exchange_names ?? row.contract_market_name ?? "");
++  if (!market) return null;
++  return {
++    market,
++    date: String(row.report_date_as_yyyy_mm_dd ?? "").slice(0, 10),
++    openInterest: num(row, ["open_interest_all"]),
++    // Legacy: non-commercial = speculators, commercial = hedgers.
++    // Disaggregated/TFF fall back to managed-money / leveraged-funds fields.
++    specLong: num(row, ["noncomm_positions_long_all", "m_money_positions_long_all", "lev_money_positions_long"]),
++    specShort: num(row, ["noncomm_positions_short_all", "m_money_positions_short_all", "lev_money_positions_short"]),
++    commLong: num(row, ["comm_positions_long_all", "prod_merc_positions_long", "dealer_positions_long_all"]),
++    commShort: num(row, ["comm_positions_short_all", "prod_merc_positions_short", "dealer_positions_short_all"]),
++  };
++}
++
++function fmt(value: number | null) {
++  return value === null ? "—" : value.toLocaleString("en-US");
++}
++
++function net(long: number | null, short: number | null) {
++  return long === null || short === null ? null : long - short;
++}
++
++export default async function CotPage({
++  searchParams,
++}: {
++  searchParams: Promise<{ dataset?: string; q?: string }>;
++}) {
++  const params = await searchParams;
++  const dataset: Dataset =
++    params.dataset && params.dataset in DATASETS
++      ? (params.dataset as Dataset)
++      : "legacyFuturesOnly";
++  const query = (params.q ?? "").trim().toLowerCase();
++
++  const result = await cftcAdapter.latest(dataset, 500).catch(() => null);
++  const all = (result?.data ?? []).flatMap((row) => {
++    const parsed = parse(row as Record<string, unknown>);
++    return parsed ? [parsed] : [];
++  });
++  // Keep only the most recent report date present in the payload.
++  const latestDate = all.map((row) => row.date).sort().at(-1) ?? "";
++  const rows = all
++    .filter((row) => row.date === latestDate)
++    .filter((row) => !query || row.market.toLowerCase().includes(query))
++    .sort((a, b) => Math.abs(net(b.specLong, b.specShort) ?? 0) - Math.abs(net(a.specLong, a.specShort) ?? 0))
++    .slice(0, 80);
++
++  return (
++    <main className="container-shell page-stack">
++      <header>
++        <p className="page-kicker">Terminal</p>
++        <h1 className="page-title">COT Reports</h1>
++        <p className="muted">
++          CFTC Commitment of Traders positioning
++          {latestDate ? `, report date ${latestDate}` : ""}. Speculator net =
++          non-commercial long − short; commercial net is the hedge side.
++          {query ? ` Filtered by “${params.q}”.` : ""}
++        </p>
++      </header>
++
++      <section className="grid gap-4 md:grid-cols-3">
++        {(Object.entries(DATASETS) as Array<[Dataset, string]>).map(([key, label]) => (
++          <Link
++            key={key}
++            href={`/cot?dataset=${key}`}
++            className="card p-5"
++            aria-current={key === dataset ? "page" : undefined}
++          >
++            <h2 className="font-bold">{label}</h2>
++            <p className="muted mt-1">CFTC public reporting dataset {cftcDatasetRegistry[key]}</p>
++          </Link>
++        ))}
++      </section>
++
++      <section className="card overflow-x-auto">
++        <table className="data-table">
++          <thead>
++            <tr>
++              <th>Market</th>
++              <th>Open interest</th>
++              <th>Speculator long</th>
++              <th>Speculator short</th>
++              <th>Speculator net</th>
++              <th>Net / OI</th>
++              <th>Commercial net</th>
++            </tr>
++          </thead>
++          <tbody>
++            {rows.map((row) => {
++              const specNet = net(row.specLong, row.specShort);
++              const commNet = net(row.commLong, row.commShort);
++              const ratio =
++                specNet !== null && row.openInterest
++                  ? (specNet / row.openInterest) * 100
++                  : null;
++              return (
++                <tr key={row.market}>
++                  <td>{row.market}</td>
++                  <td>{fmt(row.openInterest)}</td>
++                  <td>{fmt(row.specLong)}</td>
++                  <td>{fmt(row.specShort)}</td>
++                  <td>
++                    <span className={`badge ${(specNet ?? 0) >= 0 ? "badge-buy" : "badge-sell"}`}>
++                      {specNet === null ? "—" : `${specNet >= 0 ? "+" : ""}${fmt(specNet)}`}
++                    </span>
++                  </td>
++                  <td>{ratio === null ? "—" : `${ratio.toFixed(1)}%`}</td>
++                  <td>{commNet === null ? "—" : `${commNet >= 0 ? "+" : ""}${fmt(commNet)}`}</td>
++                </tr>
++              );
++            })}
++          </tbody>
++        </table>
++        {!rows.length ? (
++          <div className="p-10 text-center muted">
++            CFTC positioning unavailable right now — no values are estimated.
++            Try another dataset above.
++          </div>
++        ) : null}
++      </section>
++      <p className="muted">
++        Source: CFTC public reporting (publicreporting.cftc.gov), cached by
++        the Kairo provider gateway. Weekly data, published with a lag.
++      </p>
++    </main>
++  );
++}
+diff --git a/src/app/(terminal)/insider/page.tsx b/src/app/(terminal)/insider/page.tsx
+new file mode 100644
+index 0000000..030e86d
+--- /dev/null
++++ b/src/app/(terminal)/insider/page.tsx
+@@ -0,0 +1,174 @@
++import Link from "next/link";
++import { ArrowUpRight } from "lucide-react";
++
++import { formatCurrency } from "@/lib";
++import { finnhubCompanyAdapter } from "@/providers/finnhub/company-adapter";
++import { instrumentHref } from "@/services/yahoo/symbol-resolver";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++export const maxDuration = 60;
++
++// Liquid names screened for insider buying clusters (Finnhub filings,
++// same adapter used by the company data bundle; SEC Form 4 fallback lives
++// in that bundle). A cluster = 2+ distinct insiders buying the same
++// symbol inside the window.
++const SYMBOLS = [
++  "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO",
++  "JPM", "XOM", "UNH", "HD", "PG", "MA", "COST", "MRK",
++];
++
++interface InsiderRow {
++  symbol: string;
++  name: string;
++  date: string;
++  filingDate: string | null;
++  code: string | null;
++  change: number | null;
++  price: number | null;
++  value: number | null;
++}
++
++export default async function InsiderPage({
++  searchParams,
++}: {
++  searchParams: Promise<{ days?: string }>;
++}) {
++  const params = await searchParams;
++  const days = [30, 90, 180].includes(Number(params.days)) ? Number(params.days) : 90;
++  const now = new Date();
++  const from = new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
++  const to = now.toISOString().slice(0, 10);
++
++  const settled = await Promise.allSettled(
++    SYMBOLS.map(async (symbol) => ({
++      symbol,
++      transactions: await finnhubCompanyAdapter.getInsiderTransactions(symbol, from, to),
++    })),
++  );
++  const rows: InsiderRow[] = settled.flatMap((result) =>
++    result.status === "fulfilled"
++      ? result.value.transactions.map((transaction) => ({
++          symbol: result.value.symbol,
++          name: transaction.name,
++          date: transaction.transactionDate ?? transaction.filingDate ?? "",
++          filingDate: transaction.filingDate,
++          code: transaction.transactionCode,
++          change: transaction.change,
++          price: transaction.transactionPrice,
++          value:
++            transaction.change !== null && transaction.transactionPrice !== null
++              ? Math.abs(transaction.change) * transaction.transactionPrice
++              : null,
++        }))
++      : [],
++  );
++  const buys = rows
++    .filter((row) => (row.change ?? 0) > 0)
++    .sort((a, b) => b.date.localeCompare(a.date));
++  const largest = [...rows]
++    .filter((row) => row.value !== null)
++    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
++    .slice(0, 15);
++
++  const buyersBySymbol = new Map<string, Set<string>>();
++  for (const buy of buys) {
++    const set = buyersBySymbol.get(buy.symbol) ?? new Set<string>();
++    set.add(buy.name);
++    buyersBySymbol.set(buy.symbol, set);
++  }
++  const clusters = [...buyersBySymbol.entries()]
++    .filter(([, buyers]) => buyers.size >= 2)
++    .sort((a, b) => b[1].size - a[1].size);
++
++  const table = (title: string, data: InsiderRow[]) => (
++    <section className="card overflow-x-auto">
++      <h2 className="p-5 font-bold">{title}</h2>
++      <table className="data-table">
++        <thead>
++          <tr>
++            <th>Date</th>
++            <th>Symbol</th>
++            <th>Insider</th>
++            <th>Code</th>
++            <th>Shares Δ</th>
++            <th>Price</th>
++            <th>Value</th>
++            <th>Filed</th>
++          </tr>
++        </thead>
++        <tbody>
++          {data.map((row, index) => (
++            <tr key={`${row.symbol}-${row.name}-${row.date}-${index}`}>
++              <td>{row.date || "—"}</td>
++              <td>
++                <Link className="table-symbol" href={instrumentHref(row.symbol)}>
++                  {row.symbol}
++                </Link>
++              </td>
++              <td>{row.name}</td>
++              <td>{row.code ?? "—"}</td>
++              <td>
++                <span className={`badge ${(row.change ?? 0) >= 0 ? "badge-buy" : "badge-sell"}`}>
++                  {row.change === null
++                    ? "—"
++                    : `${row.change >= 0 ? "+" : ""}${row.change.toLocaleString("en-US")}`}
++                </span>
++              </td>
++              <td>{row.price ? formatCurrency(row.price) : "—"}</td>
++              <td>{row.value ? formatCurrency(row.value, "USD", 0) : "—"}</td>
++              <td>{row.filingDate ?? "—"}</td>
++            </tr>
++          ))}
++        </tbody>
++      </table>
++      {!data.length ? (
++        <div className="p-10 text-center muted">
++          No filings returned for this window — provider may be unconfigured
++          or rate-limited; nothing is estimated.
++        </div>
++      ) : null}
++    </section>
++  );
++
++  return (
++    <main className="container-shell page-stack">
++      <header>
++        <p className="page-kicker">Terminal</p>
++        <h1 className="page-title">Insider Tracker</h1>
++        <p className="muted">
++          Insider filings for {SYMBOLS.length} liquid names, last {days} days:{" "}
++          {rows.length} transactions, {buys.length} buys, {clusters.length}{" "}
++          buying clusters. Window:{" "}
++          {[30, 90, 180].map((option) => (
++            <Link key={option} className="table-action" href={`/insider?days=${option}`}>
++              {option}d{" "}
++            </Link>
++          ))}
++          · politicians in{" "}
++          <Link className="table-action" href="/political-intelligence">
++            US Gov Tracker <ArrowUpRight size={14} />
++          </Link>
++        </p>
++      </header>
++
++      {clusters.length ? (
++        <section className="grid gap-4 md:grid-cols-3">
++          {clusters.map(([symbol, buyers]) => (
++            <article key={symbol} className="card p-5">
++              <p className="page-kicker">Buying cluster</p>
++              <h2 className="font-bold">{symbol}</h2>
++              <p className="muted mt-1">
++                {buyers.size} distinct insiders buying: {[...buyers].slice(0, 4).join(", ")}
++                {buyers.size > 4 ? "…" : ""}
++              </p>
++            </article>
++          ))}
++        </section>
++      ) : null}
++
++      {table("Largest trades by value", largest)}
++      {table("Recent insider buys", buys.slice(0, 30))}
++    </main>
++  );
++}
+diff --git a/src/app/(terminal)/sector-map/page.tsx b/src/app/(terminal)/sector-map/page.tsx
+new file mode 100644
+index 0000000..83fc722
+--- /dev/null
++++ b/src/app/(terminal)/sector-map/page.tsx
+@@ -0,0 +1,110 @@
++import Link from "next/link";
++import { ArrowUpRight } from "lucide-react";
++
++import { formatCurrency } from "@/lib";
++import { financialProviderRouter } from "@/providers";
++import { instrumentHref } from "@/services/yahoo/symbol-resolver";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++export const maxDuration = 60;
++
++const SECTORS = [
++  ["XLK", "Technology"],
++  ["XLF", "Financials"],
++  ["XLE", "Energy"],
++  ["XLV", "Health care"],
++  ["XLY", "Consumer discretionary"],
++  ["XLP", "Consumer staples"],
++  ["XLI", "Industrials"],
++  ["XLB", "Materials"],
++  ["XLU", "Utilities"],
++  ["XLRE", "Real estate"],
++  ["XLC", "Communication"],
++] as const;
++
++export default async function SectorMapPage() {
++  const symbols = ["SPY", ...SECTORS.map(([symbol]) => symbol)];
++  const result = await financialProviderRouter.quotes(symbols).catch(() => null);
++  const bySymbol = new Map((result?.data ?? []).map((quote) => [quote.symbol, quote]));
++  const benchmark = bySymbol.get("SPY");
++  const rows = SECTORS.flatMap(([symbol, label]) => {
++    const quote = bySymbol.get(symbol);
++    return quote ? [{ symbol, label, quote }] : [];
++  }).sort((a, b) => b.quote.changePercent - a.quote.changePercent);
++  const maxAbs = Math.max(0.5, ...rows.map((row) => Math.abs(row.quote.changePercent)));
++
++  return (
++    <main className="container-shell page-stack">
++      <header>
++        <p className="page-kicker">Terminal</p>
++        <h1 className="page-title">Sector Map</h1>
++        <p className="muted">
++          US sector relative strength today (SPDR sector ETFs vs SPY
++          {benchmark
++            ? ` ${benchmark.changePercent >= 0 ? "+" : ""}${benchmark.changePercent.toFixed(2)}%`
++            : ""}
++          ). Tile intensity scales with the daily move.
++        </p>
++      </header>
++
++      <section className="grid gap-4 md:grid-cols-3">
++        {rows.map(({ symbol, label, quote }) => {
++          const relative = benchmark ? quote.changePercent - benchmark.changePercent : null;
++          const intensity = Math.min(1, Math.abs(quote.changePercent) / maxAbs);
++          return (
++            <article
++              key={symbol}
++              className="card p-5"
++              style={{
++                borderColor:
++                  quote.changePercent >= 0
++                    ? `rgba(34,197,94,${0.25 + intensity * 0.65})`
++                    : `rgba(239,68,68,${0.25 + intensity * 0.65})`,
++              }}
++            >
++              <p className="page-kicker">{symbol}</p>
++              <h2 className="font-bold">{label}</h2>
++              <p className="mt-2">
++                <span className={`badge ${quote.changePercent >= 0 ? "badge-buy" : "badge-sell"}`}>
++                  {quote.changePercent >= 0 ? "+" : ""}
++                  {quote.changePercent.toFixed(2)}%
++                </span>{" "}
++                <span className="muted">
++                  {formatCurrency(quote.price, quote.currency)}
++                  {relative !== null
++                    ? ` · vs SPY ${relative >= 0 ? "+" : ""}${relative.toFixed(2)}%`
++                    : ""}
++                </span>
++              </p>
++              <Link
++                className="table-action mt-3"
++                href={instrumentHref(symbol, quote.exchange, quote.quoteType).replace(
++                  /\/overview$/,
++                  "/signal",
++                )}
++              >
++                Signal <ArrowUpRight size={14} />
++              </Link>
++            </article>
++          );
++        })}
++      </section>
++
++      {!rows.length ? (
++        <section className="card p-10 text-center muted">
++          Sector quotes unavailable right now from the configured providers.
++        </section>
++      ) : null}
++      {result ? (
++        <p className="muted">
++          Provider: {result.meta.provider} · fetched {result.meta.fetchedAt} ·
++          full ranking in{" "}
++          <Link className="table-action" href="/rankings?group=sectors">
++            Rankings
++          </Link>
++        </p>
++      ) : null}
++    </main>
++  );
++}
+diff --git a/src/components/shell/app-shell.tsx b/src/components/shell/app-shell.tsx
+index fdad22b..10acc32 100644
+--- a/src/components/shell/app-shell.tsx
++++ b/src/components/shell/app-shell.tsx
+@@ -94,7 +94,7 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
+   const initialSearch = useMemo<SearchInstrument[]>(() => data.searchResults.map((item) => ({ symbol: item.meta.split(" · ")[0] || item.name, name: item.name, type: "Stock", venue: item.meta, price: 0, href: item.href, source: data.source, currency: "USD" })), [data.searchResults, data.source]);
+   const { results: marketMatches, loading: searchLoading, error: searchError } = useMarketSearch(query, initialSearch);
+   const matches = marketMatches.map((item) => ({ name: item.name, meta: `${item.symbol} · ${item.venue}`, href: item.href, source: item.source }));
+-  const launcherItems = [     [instrumentPath(data.primaryInstrument, "seasonality"), "Seasonal Favourites", TrendingUp],     ["/watchlists", "Watchlists", Star],     ["/calendar", "Calendar", CalendarDays],     ["/calendar", "Upcoming", Bell],     ["/global-markets", "COT Reports", BarChart3],     ["/search", "Rankings", BarChart3],     ["/search", "Breakeven", CircleDollarSign],     ["/screeners", "Screeners", Gauge],     ["/political-intelligence", "US Gov Tracker", Landmark],     ["/political-intelligence", "Insider Tracker", Activity],     ["/global-markets", "Sector Map", Globe2],   ] as const;
++  const launcherItems = [     [instrumentPath(data.primaryInstrument, "seasonality"), "Seasonal Favourites", TrendingUp],     ["/watchlists", "Watchlists", Star],     ["/calendar", "Calendar", CalendarDays],     ["/calendar", "Upcoming", Bell],     ["/cot", "COT Reports", BarChart3],     ["/search", "Rankings", BarChart3],     ["/search", "Breakeven", CircleDollarSign],     ["/screeners", "Screeners", Gauge],     ["/political-intelligence", "US Gov Tracker", Landmark],     ["/insider", "Insider Tracker", Activity],     ["/sector-map", "Sector Map", Globe2],   ] as const;
+   const currentArea = pathname.startsWith("/instrument") ? "Equity workspace" : railItems.find(([href]) => pathname === href)?.[1] ?? "Market workspace";
+   const currentDate = useMemo(() => {
+     const parts = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "2-digit", month: "long", timeZone: "Europe/Rome" }).formatToParts(new Date());
+-- 
+2.43.0
+
