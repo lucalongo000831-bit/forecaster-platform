@@ -1,0 +1,68 @@
+From 96a45f45d70cbc472281b4170b10e838cff2ab46 Mon Sep 17 00:00:00 2001
+From: Rachele Reverse <rachele@kairo.local>
+Date: Mon, 21 Dec 2026 23:00:09 +0000
+Subject: [PATCH] feat: futuristic dark-blue interface and Technical all-in-one
+
+---
+ src/app/globals.css                           | 26 +++++++++++++++++++
+ .../financial/technical-chart-workspace.tsx   |  3 ++-
+ 2 files changed, 28 insertions(+), 1 deletion(-)
+
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 38bc96e..e023971 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -687,3 +687,29 @@ kbd { display: inline-flex; align-items: center; gap: 2px; padding: 4px 7px; bor
+ .technical-v4-templates>div{display:grid;grid-template-columns:1fr 32px;gap:4px}.technical-v4-templates>div>button:last-child{padding:0;color:#f4a525;font-size:15px}.technical-v4-command-backdrop{position:fixed;z-index:120;inset:0;display:grid;place-items:start center;padding-top:min(18vh,160px);background:rgba(8,17,31,.42);backdrop-filter:blur(3px)}.technical-v4-command{width:min(520px,calc(100vw - 24px));overflow:hidden;border:1px solid #cad3e2;border-radius:17px;background:#fff;box-shadow:0 30px 90px rgba(7,15,29,.3)}.technical-v4-command header{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--border)}.technical-v4-command header div{display:grid}.technical-v4-command header span{color:var(--violet);font-size:8px;font-weight:900;letter-spacing:.12em}.technical-v4-command header button{padding:6px 9px;border:1px solid var(--border);border-radius:7px;background:#f7f8fa;font-size:9px}.technical-v4-command>button{width:100%;display:flex;justify-content:space-between;padding:14px 16px;border:0;border-bottom:1px solid var(--border);background:#fff;text-align:left;font-size:11px;font-weight:750}.technical-v4-command>button:hover,.technical-v4-command>button:focus-visible{background:#f3f6ff}.technical-v4-command kbd{font-size:9px;color:var(--muted)}.technical-v4-command footer{padding:12px 16px;color:var(--muted);background:#f7f8fa;font-size:8px}
+ @media(max-width:900px){.technical-range-selector{order:3;width:100%}.technical-custom-range{align-items:stretch;flex-wrap:wrap}.technical-custom-range>span{width:100%;margin:0}.technical-workspace-v4 .technical-v3-featurebar{padding-bottom:7px}}
+ @media(max-width:620px){.technical-range-selector button{min-width:42px}.technical-v4-field-grid{grid-template-columns:1fr}.technical-v4-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.technical-custom-range label{flex:1;min-width:130px}.technical-workspace-v4 .technical-toolbar-actions button:first-child{font-size:0}.technical-workspace-v4 .technical-toolbar-actions button:first-child svg{margin:0}}
++
++/* === Kairo Futuristic Dark Blue theme (entire interface) === */
++:root{--ink:#e8f1ff;--ink-2:#b9cdf2;--navy:#050b1d;--navy-2:#0a1733;--accent:#22d3ee;--accent-dark:#67e8f9;--violet:#818cf8;--blue:#38bdf8;--blue-soft:#0c1e42;--surface:#04091a;--surface-2:#081331;--border:#1c3568;--muted:#8aa3cc;--positive:#34d399;--negative:#fb7185;--chart-background:#050d22;--chart-surface:#081633;--chart-grid:#162c5c;--chart-text-primary:#e8f1ff;--chart-text-secondary:#8aa3cc;--chart-axis:#24427e;--chart-crosshair:#38bdf8;--chart-primary:#38bdf8;--chart-volume:rgb(56 189 248/.3);--shadow:0 18px 50px rgb(0 0 10/.55);--shadow-soft:0 8px 26px rgb(0 0 10/.4);color-scheme:dark}
++body{background:radial-gradient(1100px 550px at 85% -10%,rgb(37 99 235/.28),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgb(34 211 238/.14),transparent 55%),linear-gradient(rgb(56 189 248/.035) 1px,transparent 1px),linear-gradient(90deg,rgb(56 189 248/.035) 1px,transparent 1px),#04091a;background-size:auto,auto,44px 44px,44px 44px,auto;color:var(--ink)}
++.card,.soft-card,.table-shell,.calendar-grid,.market-pulse,.metric-card,.launcher,.segmented,.instrument-toolbar,.ci-section,.ci-toolbar,.v5-chart-controls,.v5-diagnostics{background:linear-gradient(160deg,rgb(13 30 68/.92),rgb(6 15 38/.94))!important;border-color:var(--border)!important;color:var(--ink);box-shadow:0 0 0 1px rgb(56 189 248/.06),var(--shadow-soft);backdrop-filter:blur(10px)}
++.page-stack>section:not(.grid):not(.grid-2):not(.grid-3):not(.table-shell):not(.calendar-grid):not(.market-pulse):not(.discover-panel):not(.lens-brief){background:linear-gradient(160deg,rgb(13 30 68/.92),rgb(6 15 38/.94));border-color:var(--border)}
++.app-header{background:rgb(4 10 28/.82);border-bottom-color:var(--border)}
++.rail{background:radial-gradient(circle at 20% 0%,#12306e 0,#071633 42%,#03081a 100%);border-right-color:rgb(56 189 248/.18)}
++.search-trigger,.header-icon,.icon-button,.mobile-menu-button,.favorite-button,.button-outline,.button-secondary{background:#0a1a3d;color:var(--ink);border-color:var(--border)}
++.button-primary{background:linear-gradient(90deg,#2563eb,#06b6d4);box-shadow:0 0 22px rgb(37 99 235/.45)}
++.button-soft{background:rgb(34 211 238/.12);color:#67e8f9;border-color:rgb(34 211 238/.35)}
++.segmented .active{background:linear-gradient(90deg,#2563eb,#0891b2)}
++.data-table th{background:#0a1c44;color:#93b4e8}.data-table td{border-bottom-color:#142a57;color:var(--ink)}
++.data-table tbody tr:hover{background:rgb(37 99 235/.14)}.data-table tbody tr.selected{background:rgb(37 99 235/.22)}
++input,select,textarea{background:#071633!important;color:var(--ink)!important;border-color:var(--border)!important}
++input::placeholder,textarea::placeholder{color:#5f7cab}
++.bg-white{background:#0a1a3d!important}.bg-slate-50,.bg-slate-100,.bg-indigo-50{background:#0c1e42!important}.bg-slate-200,.bg-slate-300,.bg-indigo-100{background:#132c5e!important}
++.text-slate-500,.text-slate-600,.text-slate-700{color:#a9c0e6!important}.text-indigo-400,.text-indigo-500,.text-indigo-600,.text-indigo-700{color:#7dd3fc!important}
++.border-slate-100,.border-slate-200{border-color:var(--border)!important}
++.page-title,.section-pill{text-shadow:0 0 26px rgb(56 189 248/.35)}
++.page-kicker{color:#22d3ee}
++.kairo-chart-legend{background:linear-gradient(180deg,#0a1c44,#071633)}
++.kairo-chart-tooltip{background:rgb(6 17 43/.96);border-color:var(--border)}
++.kbd,kbd{background:#0c1e42;border-color:var(--border);color:#93b4e8}
++::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#1d3a75;border-radius:99px}::-webkit-scrollbar-track{background:#050d22}
++.technical-toolbar,.technical-panel,.technical-drawing-toolbar{background:linear-gradient(160deg,rgb(13 30 68/.95),rgb(6 15 38/.96))!important;border-color:var(--border)!important;color:var(--ink)}
+diff --git a/src/components/financial/technical-chart-workspace.tsx b/src/components/financial/technical-chart-workspace.tsx
+index 0ccd82a..c34e5fe 100644
+--- a/src/components/financial/technical-chart-workspace.tsx
++++ b/src/components/financial/technical-chart-workspace.tsx
+@@ -313,6 +313,7 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
+     return () => window.removeEventListener("keydown", handler);
+   });
+ 
++  const enableAllInOne = () => { changeLayout("four-grid"); setWorkspace((current) => ({ ...current, links: { crosshair: true, symbol: true, timeframe: true }, features: Object.fromEntries(Object.keys(current.features).map((key) => [key, true])) as typeof current.features, panels: current.panels.map((panel) => ({ ...panel, indicators: panel.indicators.map((indicator) => ({ ...indicator, enabled: true })) })) })); };
+   const freshness = activeDataset?.meta.freshnessType ?? (activeDataset?.data.isDelayed ? "DELAYED" : "UNAVAILABLE");
+   const drawingInstruction = drawingTool === "cursor" ? "Scroll to zoom · drag to explore" : `${TECHNICAL_DRAWING_REGISTRY.find((item) => item.id === drawingTool)?.description ?? "Select chart anchors"}`;
+ 
+@@ -330,7 +331,7 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
+       <div className="technical-timeframes" aria-label="Timeframe">{TECHNICAL_TIMEFRAMES.map((value) => <button key={value} className={activePanel.timeframe === value ? "active" : ""} onClick={() => updateWorkspacePanel(activePanel.id, { timeframe: value })} aria-pressed={activePanel.timeframe === value}>{value}</button>)}</div>
+       <div className="technical-range-selector" aria-label="Historical range"><span>Range</span>{TECHNICAL_HISTORICAL_RANGES.map((value) => <button key={value} className={activeRange.range === value ? "active" : ""} onClick={() => updateRange(value)} aria-pressed={activeRange.range === value}>{value === "CUSTOM" ? "Custom" : value}</button>)}</div>
+       <div className="technical-layout-controls" aria-label="Chart layout">{([ ["single", "1"], ["two-vertical", "2V"], ["two-horizontal", "2H"], ["four-grid", "4"] ] as const).map(([layout, label]) => <button key={layout} className={workspace.layout === layout ? "active" : ""} aria-label={`${label} chart layout`} aria-pressed={workspace.layout === layout} onClick={() => changeLayout(layout)}><Grid2X2 size={14}/>{label}</button>)}</div>
+-      <div className="technical-toolbar-actions"><button aria-label="View" title="Fit all data" onClick={() => resetViewRefs.current[activePanel.id]?.()}><RotateCcw size={16}/>Fit all data</button><button onClick={() => void requestFullscreen()}><Expand size={16}/>Full screen</button></div>
++      <div className="technical-toolbar-actions"><button onClick={enableAllInOne} title="Enable every study, feature, link and the four-chart layout at once">All-in-one</button><button aria-label="View" title="Fit all data" onClick={() => resetViewRefs.current[activePanel.id]?.()}><RotateCcw size={16}/>Fit all data</button><button onClick={() => void requestFullscreen()}><Expand size={16}/>Full screen</button></div>
+     </section>
+     {activeRange.range === "CUSTOM" && <section className="technical-custom-range" aria-label="Custom historical range"><label>From<input type="date" value={activeRange.from ?? ""} max={activeRange.to ?? new Date().toISOString().slice(0, 10)} onChange={(event) => updateRange("CUSTOM", { from: event.target.value || null })}/></label><label>To<input type="date" value={activeRange.to ?? ""} min={activeRange.from ?? undefined} max={new Date().toISOString().slice(0, 10)} onChange={(event) => updateRange("CUSTOM", { to: event.target.value || null })}/></label><span>{activeRange.availability}{activeRange.reason ? ` · ${activeRange.reason}` : ""}</span></section>}
+     {fullscreenError && <div className="technical-control-message" role="status">{fullscreenError}</div>}
+-- 
+2.43.0
+
