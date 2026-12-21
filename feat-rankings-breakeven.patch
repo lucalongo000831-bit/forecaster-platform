@@ -1,0 +1,364 @@
+From 01c44afe3d74f29625b130c0c096a3a6618a4776 Mon Sep 17 00:00:00 2001
+From: Rachele Reverse <rachele@kairo.local>
+Date: Mon, 21 Dec 2026 22:06:47 +0000
+Subject: [PATCH] feat: rankings and breakeven pages
+
+---
+ src/app/(terminal)/breakeven/page.tsx | 160 +++++++++++++++++++++++++
+ src/app/(terminal)/rankings/page.tsx  | 163 ++++++++++++++++++++++++++
+ src/components/shell/app-shell.tsx    |   2 +-
+ 3 files changed, 324 insertions(+), 1 deletion(-)
+ create mode 100644 src/app/(terminal)/breakeven/page.tsx
+ create mode 100644 src/app/(terminal)/rankings/page.tsx
+
+diff --git a/src/app/(terminal)/breakeven/page.tsx b/src/app/(terminal)/breakeven/page.tsx
+new file mode 100644
+index 0000000..a215707
+--- /dev/null
++++ b/src/app/(terminal)/breakeven/page.tsx
+@@ -0,0 +1,160 @@
++import Link from "next/link";
++import { ArrowUpRight } from "lucide-react";
++
++import { formatCurrency } from "@/lib";
++import { financialProviderRouter } from "@/providers";
++import { instrumentHref } from "@/services/yahoo/symbol-resolver";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++export const maxDuration = 60;
++
++// Growth / turnaround candidates screened for a return to annual profit:
++// latest reported net income > 0 after a loss-making prior year.
++// Statements come from the existing provider router (6h fresh cache).
++const CANDIDATES = [
++  "PLTR", "CRWD", "DDOG", "NET", "SNOW", "MDB", "ZS", "TEAM",
++  "SHOP", "UBER", "ABNB", "COIN", "RBLX", "U", "AI", "SMCI",
++];
++
++interface BreakevenRow {
++  symbol: string;
++  name: string;
++  price: number | null;
++  currency: string;
++  href: string;
++  latestYear: string;
++  latestIncome: number;
++  priorYear: string;
++  priorIncome: number;
++  revenue: number | null;
++  status: "breakeven" | "profitable" | "loss";
++}
++
++function value(values: Record<string, number | null>, keys: string[]) {
++  for (const key of keys) {
++    const found = values[key];
++    if (typeof found === "number" && Number.isFinite(found)) return found;
++  }
++  return null;
++}
++
++async function loadRow(symbol: string): Promise<BreakevenRow | null> {
++  const [quote, statements] = await Promise.all([
++    financialProviderRouter.quote(symbol).catch(() => null),
++    financialProviderRouter.statements(symbol, "income", "annual", 4).catch(() => null),
++  ]);
++  const periods = [...(statements?.data ?? [])]
++    .filter((statement) => value(statement.values, ["netIncome", "netIncomeCommonStockholders"]) !== null)
++    .sort((a, b) => b.fiscalDate.localeCompare(a.fiscalDate));
++  const latest = periods[0];
++  const prior = periods[1];
++  if (!latest || !prior) return null;
++  const latestIncome = value(latest.values, ["netIncome", "netIncomeCommonStockholders"])!;
++  const priorIncome = value(prior.values, ["netIncome", "netIncomeCommonStockholders"])!;
++  return {
++    symbol,
++    name: quote?.data.name ?? symbol,
++    price: quote?.data.price ?? null,
++    currency: quote?.data.currency ?? latest.reportedCurrency ?? "USD",
++    href: instrumentHref(symbol, quote?.data.exchange, quote?.data.quoteType),
++    latestYear: latest.fiscalDate.slice(0, 4),
++    latestIncome,
++    priorYear: prior.fiscalDate.slice(0, 4),
++    priorIncome,
++    revenue: value(latest.values, ["revenue", "totalRevenue"]),
++    status: latestIncome > 0 && priorIncome <= 0 ? "breakeven" : latestIncome > 0 ? "profitable" : "loss",
++  };
++}
++
++export default async function BreakevenPage() {
++  const settled = await Promise.allSettled(CANDIDATES.map(loadRow));
++  const rows = settled
++    .flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : []))
++    .sort((a, b) => {
++      const rank = { breakeven: 0, profitable: 1, loss: 2 } as const;
++      return rank[a.status] - rank[b.status] || b.latestIncome - a.latestIncome;
++    });
++  const breakeven = rows.filter((row) => row.status === "breakeven");
++
++  return (
++    <main className="container-shell page-stack">
++      <header>
++        <p className="page-kicker">Terminal</p>
++        <h1 className="page-title">Breakeven</h1>
++        <p className="muted">
++          Companies that just returned to annual profit: latest net income
++          positive after a loss-making prior year. Screened{" "}
++          {rows.length}/{CANDIDATES.length} candidates with reported statements;{" "}
++          {breakeven.length} at breakeven now.
++        </p>
++      </header>
++
++      <section className="card overflow-x-auto">
++        <table className="data-table">
++          <thead>
++            <tr>
++              <th>Instrument</th>
++              <th>Name</th>
++              <th>Price</th>
++              <th>Status</th>
++              <th>Net income (latest)</th>
++              <th>Net income (prior)</th>
++              <th>Revenue (latest)</th>
++              <th>Fundamentals</th>
++            </tr>
++          </thead>
++          <tbody>
++            {rows.map((row) => (
++              <tr key={row.symbol}>
++                <td>
++                  <Link className="table-symbol" href={row.href}>
++                    {row.symbol}
++                  </Link>
++                </td>
++                <td>{row.name}</td>
++                <td>{row.price ? formatCurrency(row.price, row.currency) : "—"}</td>
++                <td>
++                  <span
++                    className={`badge ${row.status === "loss" ? "badge-sell" : "badge-buy"}`}
++                  >
++                    {row.status === "breakeven"
++                      ? "Just profitable"
++                      : row.status === "profitable"
++                        ? "Profitable"
++                        : "Still loss-making"}
++                  </span>
++                </td>
++                <td>
++                  {formatCurrency(row.latestIncome, row.currency, 0)} ({row.latestYear})
++                </td>
++                <td>
++                  {formatCurrency(row.priorIncome, row.currency, 0)} ({row.priorYear})
++                </td>
++                <td>
++                  {row.revenue !== null
++                    ? formatCurrency(row.revenue, row.currency, 0)
++                    : "—"}
++                </td>
++                <td>
++                  <Link
++                    className="table-action"
++                    href={row.href.replace(/\/overview$/, "/fundamentals")}
++                  >
++                    Open <ArrowUpRight size={14} />
++                  </Link>
++                </td>
++              </tr>
++            ))}
++          </tbody>
++        </table>
++        {!rows.length ? (
++          <div className="p-10 text-center muted">
++            Income statements unavailable right now from the configured
++            providers — nothing is estimated or invented here.
++          </div>
++        ) : null}
++      </section>
++    </main>
++  );
++}
+diff --git a/src/app/(terminal)/rankings/page.tsx b/src/app/(terminal)/rankings/page.tsx
+new file mode 100644
+index 0000000..f22ed91
+--- /dev/null
++++ b/src/app/(terminal)/rankings/page.tsx
+@@ -0,0 +1,163 @@
++import Link from "next/link";
++import { ArrowUpRight } from "lucide-react";
++
++import { formatCurrency } from "@/lib";
++import { financialProviderRouter } from "@/providers";
++import { instrumentHref } from "@/services/yahoo/symbol-resolver";
++
++export const runtime = "nodejs";
++export const dynamic = "force-dynamic";
++export const maxDuration = 60;
++
++// Curated liquid universe: indices, sector ETFs and mega-cap constituents.
++// Quotes come from the existing provider router (same source as Discover).
++const GROUPS: Record<string, { label: string; symbols: string[] }> = {
++  indices: {
++    label: "World indices",
++    symbols: ["^GSPC", "^IXIC", "^DJI", "^FTSE", "^GDAXI", "^FCHI", "^N225", "^HSI", "FTSEMIB.MI"],
++  },
++  sectors: {
++    label: "US sectors (SPDR)",
++    symbols: ["XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC"],
++  },
++  megacap: {
++    label: "Mega-cap constituents",
++    symbols: ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "BRK-B", "JPM"],
++  },
++  semis: {
++    label: "Semiconductors",
++    symbols: ["NVDA", "AVGO", "AMD", "QCOM", "MU", "AMAT", "LRCX", "KLAC", "MRVL", "ASML"],
++  },
++};
++
++type SortKey = "change" | "price" | "mcap" | "volume";
++
++export default async function RankingsPage({
++  searchParams,
++}: {
++  searchParams: Promise<{ group?: string; sort?: string }>;
++}) {
++  const params = await searchParams;
++  const groupKey = params.group && GROUPS[params.group] ? params.group : "indices";
++  const sort: SortKey = (["change", "price", "mcap", "volume"] as const).includes(
++    params.sort as SortKey,
++  )
++    ? (params.sort as SortKey)
++    : "change";
++  const group = GROUPS[groupKey]!;
++
++  const result = await financialProviderRouter.quotes(group.symbols).catch(() => null);
++  const rows = [...(result?.data ?? [])].sort((a, b) => {
++    if (sort === "price") return b.price - a.price;
++    if (sort === "mcap") return (b.marketCap ?? 0) - (a.marketCap ?? 0);
++    if (sort === "volume") return (b.volume ?? 0) - (a.volume ?? 0);
++    return b.changePercent - a.changePercent;
++  });
++
++  const sortLink = (key: SortKey, label: string) => (
++    <Link
++      className="table-action"
++      href={`/rankings?group=${groupKey}&sort=${key}`}
++      aria-current={sort === key ? "true" : undefined}
++    >
++      {label}
++      {sort === key ? " ↓" : ""}
++    </Link>
++  );
++
++  return (
++    <main className="container-shell page-stack">
++      <header>
++        <p className="page-kicker">Terminal</p>
++        <h1 className="page-title">Rankings</h1>
++        <p className="muted">
++          {group.label}, ranked live. Switch group or sort column — prices may
++          be delayed depending on provider.
++        </p>
++      </header>
++
++      <section className="grid gap-4 md:grid-cols-4">
++        {Object.entries(GROUPS).map(([key, value]) => (
++          <Link
++            key={key}
++            href={`/rankings?group=${key}&sort=${sort}`}
++            className="card p-5"
++            aria-current={key === groupKey ? "page" : undefined}
++          >
++            <h2 className="font-bold">{value.label}</h2>
++            <p className="muted mt-1">{value.symbols.length} instruments</p>
++          </Link>
++        ))}
++      </section>
++
++      <section className="card overflow-x-auto">
++        <table className="data-table">
++          <thead>
++            <tr>
++              <th>#</th>
++              <th>Instrument</th>
++              <th>Name</th>
++              <th>{sortLink("price", "Price")}</th>
++              <th>{sortLink("change", "Change %")}</th>
++              <th>{sortLink("mcap", "Market cap")}</th>
++              <th>{sortLink("volume", "Volume")}</th>
++              <th>Venue</th>
++              <th>Open</th>
++            </tr>
++          </thead>
++          <tbody>
++            {rows.map((row, index) => (
++              <tr key={row.symbol}>
++                <td>{index + 1}</td>
++                <td>
++                  <Link
++                    className="table-symbol"
++                    href={instrumentHref(row.symbol, row.exchange, row.quoteType)}
++                  >
++                    {row.symbol}
++                  </Link>
++                </td>
++                <td>{row.name}</td>
++                <td>{formatCurrency(row.price, row.currency)}</td>
++                <td>
++                  <span className={`badge ${row.changePercent >= 0 ? "badge-buy" : "badge-sell"}`}>
++                    {row.changePercent >= 0 ? "+" : ""}
++                    {row.changePercent.toFixed(2)}%
++                  </span>
++                </td>
++                <td>
++                  {row.marketCap
++                    ? formatCurrency(row.marketCap, row.currency)
++                    : "—"}
++                </td>
++                <td>{row.volume ? row.volume.toLocaleString("en-US") : "—"}</td>
++                <td>{row.exchange}</td>
++                <td>
++                  <Link
++                    className="table-action"
++                    href={instrumentHref(row.symbol, row.exchange, row.quoteType).replace(
++                      /\/overview$/,
++                      "/signal",
++                    )}
++                  >
++                    Signal <ArrowUpRight size={14} />
++                  </Link>
++                </td>
++              </tr>
++            ))}
++          </tbody>
++        </table>
++        {!rows.length ? (
++          <div className="p-10 text-center muted">
++            Quotes unavailable right now from the configured providers.
++          </div>
++        ) : null}
++      </section>
++      {result ? (
++        <p className="muted">
++          Provider: {result.meta.provider} · fetched {result.meta.fetchedAt}
++        </p>
++      ) : null}
++    </main>
++  );
++}
+diff --git a/src/components/shell/app-shell.tsx b/src/components/shell/app-shell.tsx
+index fdad22b..7f8a091 100644
+--- a/src/components/shell/app-shell.tsx
++++ b/src/components/shell/app-shell.tsx
+@@ -94,7 +94,7 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
+   const initialSearch = useMemo<SearchInstrument[]>(() => data.searchResults.map((item) => ({ symbol: item.meta.split(" · ")[0] || item.name, name: item.name, type: "Stock", venue: item.meta, price: 0, href: item.href, source: data.source, currency: "USD" })), [data.searchResults, data.source]);
+   const { results: marketMatches, loading: searchLoading, error: searchError } = useMarketSearch(query, initialSearch);
+   const matches = marketMatches.map((item) => ({ name: item.name, meta: `${item.symbol} · ${item.venue}`, href: item.href, source: item.source }));
+-  const launcherItems = [     [instrumentPath(data.primaryInstrument, "seasonality"), "Seasonal Favourites", TrendingUp],     ["/watchlists", "Watchlists", Star],     ["/calendar", "Calendar", CalendarDays],     ["/calendar", "Upcoming", Bell],     ["/global-markets", "COT Reports", BarChart3],     ["/search", "Rankings", BarChart3],     ["/search", "Breakeven", CircleDollarSign],     ["/screeners", "Screeners", Gauge],     ["/political-intelligence", "US Gov Tracker", Landmark],     ["/political-intelligence", "Insider Tracker", Activity],     ["/global-markets", "Sector Map", Globe2],   ] as const;
++  const launcherItems = [     [instrumentPath(data.primaryInstrument, "seasonality"), "Seasonal Favourites", TrendingUp],     ["/watchlists", "Watchlists", Star],     ["/calendar", "Calendar", CalendarDays],     ["/calendar", "Upcoming", Bell],     ["/global-markets", "COT Reports", BarChart3],     ["/rankings", "Rankings", BarChart3],     ["/breakeven", "Breakeven", CircleDollarSign],     ["/screeners", "Screeners", Gauge],     ["/political-intelligence", "US Gov Tracker", Landmark],     ["/political-intelligence", "Insider Tracker", Activity],     ["/global-markets", "Sector Map", Globe2],   ] as const;
+   const currentArea = pathname.startsWith("/instrument") ? "Equity workspace" : railItems.find(([href]) => pathname === href)?.[1] ?? "Market workspace";
+   const currentDate = useMemo(() => {
+     const parts = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "2-digit", month: "long", timeZone: "Europe/Rome" }).formatToParts(new Date());
+-- 
+2.43.0
+
