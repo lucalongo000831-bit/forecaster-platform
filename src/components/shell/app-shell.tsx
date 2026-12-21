@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity, BarChart3, Bell, CalendarDays,  ChevronLeft,
+  Activity, BarChart3, Bell, CalendarDays, ChevronLeft,
   CircleDollarSign, Command, Gauge, Globe2, Grid3X3, Landmark, LayoutDashboard, Menu,
-  FlaskConical, MessageCircle,  PieChart, Search, Settings, Sparkles, Star,
+  FlaskConical, MessageCircle, PieChart, Search, Settings, Sparkles, Star,
   TrendingUp, UserRound, LockKeyhole,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -94,7 +94,7 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
   const initialSearch = useMemo<SearchInstrument[]>(() => data.searchResults.map((item) => ({ symbol: item.meta.split(" · ")[0] || item.name, name: item.name, type: "Stock", venue: item.meta, price: 0, href: item.href, source: data.source, currency: "USD" })), [data.searchResults, data.source]);
   const { results: marketMatches, loading: searchLoading, error: searchError } = useMarketSearch(query, initialSearch);
   const matches = marketMatches.map((item) => ({ name: item.name, meta: `${item.symbol} · ${item.venue}`, href: item.href, source: item.source }));
-  const launcherItems = [     [instrumentPath(data.primaryInstrument, "seasonality"), "Seasonal Favourites", TrendingUp],     ["/watchlists", "Watchlists", Star],     ["/calendar", "Calendar", CalendarDays],     ["/upcoming", "Upcoming", Bell],     ["/global-markets", "COT Reports", BarChart3],     ["/search", "Rankings", BarChart3],     ["/search", "Breakeven", CircleDollarSign],     ["/screeners", "Screeners", Gauge],     ["/political-intelligence", "US Gov Tracker", Landmark],     ["/political-intelligence", "Insider Tracker", Activity],     ["/global-markets", "Sector Map", Globe2],   ] as const;
+  const launcherItems = [ [instrumentPath(data.primaryInstrument, "seasonality"), "Seasonal Favourites", TrendingUp], ["/watchlists", "Watchlists", Star], ["/calendar", "Calendar", CalendarDays], ["/upcoming", "Upcoming", Bell], ["/global-markets", "COT Reports", BarChart3], ["/rankings", "Rankings", BarChart3], ["/breakeven", "Breakeven", CircleDollarSign], ["/screeners", "Screeners", Gauge], ["/political-intelligence", "US Gov Tracker", Landmark], ["/political-intelligence", "Insider Tracker", Activity], ["/global-markets", "Sector Map", Globe2], ] as const;
   const currentArea = pathname.startsWith("/instrument") ? "Equity workspace" : railItems.find(([href]) => pathname === href)?.[1] ?? "Market workspace";
   const currentDate = useMemo(() => {
     const parts = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "2-digit", month: "long", timeZone: "Europe/Rome" }).formatToParts(new Date());
