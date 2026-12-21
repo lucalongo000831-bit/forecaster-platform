@@ -1,0 +1,54 @@
+name: apply-patch-temp
+on:
+  push:
+    branches:
+      - feat/rankings-breakeven
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/rankings-breakeven
+          fetch-depth: 0
+      - name: Merge launcher entries
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'PY'
+          import re
+          p = 'src/components/shell/app-shell.tsx'
+          lines = open(p).read().splitlines()
+          idx = [i for i, l in enumerate(lines) if 'const launcherItems' in l]
+          print('launcher lines:', idx)
+          entries, seen = [], set()
+          for i in idx:
+              for m in re.finditer(r'\["([^"]+)",\s*"([^"]+)",\s*(\w+)\]', lines[i]):
+                  if m.group(1) not in seen:
+                      seen.add(m.group(1))
+                      entries.append(m.group(0))
+          indent = lines[idx[0]][:len(lines[idx[0]]) - len(lines[idx[0]].lstrip())]
+          merged = indent + 'const launcherItems = [' + ', '.join(entries) + '];'
+          print(merged)
+          for need in ['/upcoming', '/rankings', '/breakeven']:
+              assert need in merged, need
+          lines[idx[0]] = merged
+          for i in reversed(idx[1:]):
+              del lines[i]
+          s = '\n'.join(lines) + '\n'
+          m = re.search(r'import \{([^}]*)\} from "lucide-react";', s, re.S)
+          ids = [t.strip() for t in m.group(1).split(',') if t.strip()]
+          uniq = list(dict.fromkeys(ids))
+          chunks = [', '.join(uniq[i:i+8]) for i in range(0, len(uniq), 8)]
+          new_import = 'import {\n  ' + ',\n  '.join(chunks) + ',\n} from "lucide-react";'
+          s = s[:m.start()] + new_import + s[m.end():]
+          open(p, 'w').write(s)
+          PY
+          git add src/components/shell/app-shell.tsx
+          git rm -q .github/workflows/apply-patch-temp.yml
+          git diff --cached -- src/components/shell/app-shell.tsx
+          git commit -m "fix: merge launcher entries in app-shell"
+          git push origin HEAD:feat/rankings-breakeven
