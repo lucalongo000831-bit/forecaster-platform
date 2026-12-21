@@ -1,0 +1,39 @@
+name: apply-patch-temp
+on:
+  push:
+    branches:
+      - feat/rankings-breakeven
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/rankings-breakeven
+          fetch-depth: 0
+      - name: Restore merged launcher line
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'PY'
+          import re
+          p = 'src/components/shell/app-shell.tsx'
+          lines = open(p).read().splitlines()
+          idx = [i for i, l in enumerate(lines) if 'const launcherItems' in l]
+          assert len(idx) == 1, idx
+          indent = lines[idx[0]][:len(lines[idx[0]]) - len(lines[idx[0]].lstrip())]
+          lines[idx[0]] = indent + 'const launcherItems = [ [instrumentPath(data.primaryInstrument, "seasonality"), "Seasonal Favourites", TrendingUp], ["/watchlists", "Watchlists", Star], ["/calendar", "Calendar", CalendarDays], ["/upcoming", "Upcoming", Bell], ["/global-markets", "COT Reports", BarChart3], ["/rankings", "Rankings", BarChart3], ["/breakeven", "Breakeven", CircleDollarSign], ["/screeners", "Screeners", Gauge], ["/political-intelligence", "US Gov Tracker", Landmark], ["/political-intelligence", "Insider Tracker", Activity], ["/global-markets", "Sector Map", Globe2], ] as const;'
+          s = '\n'.join(lines) + '\n'
+          orig_import = 'import {\n  Activity, BarChart3, Bell, CalendarDays, ChevronLeft,\n  CircleDollarSign, Command, Gauge, Globe2, Grid3X3, Landmark, LayoutDashboard, Menu,\n  FlaskConical, MessageCircle, PieChart, Search, Settings, Sparkles, Star,\n  TrendingUp, UserRound, LockKeyhole,\n} from "lucide-react";'
+          s = re.sub(r'import \{[^}]*\} from "lucide-react";', orig_import, s, count=1, flags=re.S)
+          open(p, 'w').write(s)
+          print(lines[idx[0]])
+          PY
+          git add src/components/shell/app-shell.tsx
+          git rm -q .github/workflows/apply-patch-temp.yml
+          git diff --cached -- src/components/shell/app-shell.tsx
+          git commit -m "fix: restore merged launcher entries in app-shell"
+          git push origin HEAD:feat/rankings-breakeven
