@@ -63,3 +63,64 @@ export async function addPortfolioTransaction(userId: string, portfolioId: strin
   await rebuildPositions(portfolioId);
   return created;
 }
+
+/**
+ * Import the official Trade Republic transaction CSV.
+ * Deduplication: every row carries externalId "tr:<transaction_id>"
+ * (or a stable hash), backed by the unique index on
+ * (portfolio_id, external_id), so re-importing the same file — or a
+ * newer export overlapping the old one — only adds new movements:
+ * openings, increases and exits update the ledger automatically.
+ * No Trade Republic credentials are ever requested or stored.
+ */
+export async function importTradeRepublicCsv(userId: string, portfolioId: string, csv: string) {
+  await ownedPortfolio(userId, portfolioId);
+  const { parseTradeRepublicCsv } = await import("@/engines/portfolio/trade-republic-csv");
+  let parsed;
+  try {
+    parsed = parseTradeRepublicCsv(csv);
+  } catch (error) {
+    throw new AppError("BAD_REQUEST", error instanceof Error ? error.message : "CSV non valido", 400);
+  }
+  const [{ value: existingCount }] = await getDatabase().select({ value: count() }).from(portfolioTransactions).where(eq(portfolioTransactions.portfolioId, portfolioId));
+  if (existingCount + parsed.rows.length > 5_000) throw new AppError("BAD_REQUEST", "Limite di 5.000 transazioni per portafoglio raggiunto", 400);
+
+  const instrumentBySymbol = new Map<string, string>();
+  const typeFor = (assetClass: string | null) => {
+    const value = (assetClass ?? "").toUpperCase();
+    if (value.includes("ETF")) return "ETF" as const;
+    if (value.includes("CRYPTO")) return "CRYPTO" as const;
+    if (value.includes("FUND")) return "FUND" as const;
+    return "EQUITY" as const;
+  };
+  for (const row of parsed.rows) {
+    if (!row.symbol || instrumentBySymbol.has(row.symbol)) continue;
+    const instrument = await ensureInstrument({ symbol: row.symbol, name: row.name ?? row.symbol, type: typeFor(row.assetClass), currency: row.currency });
+    instrumentBySymbol.set(row.symbol, instrument.id);
+  }
+
+  let imported = 0;
+  if (parsed.rows.length) {
+    const inserted = await getDatabase().insert(portfolioTransactions).values(parsed.rows.map((row) => ({
+      portfolioId,
+      instrumentId: row.symbol ? instrumentBySymbol.get(row.symbol) : null,
+      type: row.type,
+      executedAt: new Date(row.executedAt),
+      quantity: row.quantity === null ? null : String(row.quantity),
+      price: row.price === null ? null : String(row.price),
+      fees: String(row.fees),
+      currency: row.currency,
+      externalId: row.externalId,
+      notes: row.notes ?? (row.name ? `Trade Republic · ${row.name}` : "Trade Republic"),
+    }))).onConflictDoNothing({ target: [portfolioTransactions.portfolioId, portfolioTransactions.externalId] }).returning({ id: portfolioTransactions.id });
+    imported = inserted.length;
+  }
+  if (imported > 0) await rebuildPositions(portfolioId);
+  return {
+    imported,
+    duplicates: parsed.rows.length - imported,
+    skipped: parsed.skipped.length,
+    skippedReasons: parsed.skipped.slice(0, 10),
+    totalLines: parsed.totalLines,
+  };
+}
