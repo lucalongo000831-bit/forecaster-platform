@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { accessCookie, gateEnabled, hasAccess, internalDestination } from "@/lib/server/access-gate";
 import { AccessForm } from "./access-form";
+import { OptimusLogo } from "@/components/shell/optimus-logo";
 import styles from "./access.module.css";
 
 export const metadata: Metadata = {
-  title: "Restricted Access · Kairo",
+  title: "Restricted Access · Optimus",
   robots: { index: false, follow: false, noarchive: true },
 };
 
@@ -24,7 +25,7 @@ export default async function AccessPage({ searchParams }: {
       ))}
     </svg>
     <section className={styles.center} aria-labelledby="gate-title">
-      <div className={styles.brand}><span className={styles.mark} aria-hidden="true"/>KAIRO</div>
+      <div className={styles.brand}><OptimusLogo width={330} priority/></div>
       <div className={styles.caption}>PRIVATE FINANCIAL INTELLIGENCE</div>
       <div className={styles.panel}>
         <div className={styles.seal}><ShieldCheck size={32} strokeWidth={1.35} aria-hidden="true"/></div>
