@@ -13,7 +13,7 @@ const ENTRIES = [
       "Top Movers added to the left rail; remaining light surfaces (Global Risk card, command palette) brought into the dark theme.",
       "Seasonal Favourites page (/seasonal-favourites): current-month tendency over 20 years for 16 liquid names.",
       "52-Week Highs & Lows page (/highs-lows) and Trend & RSI page (/trend) with SMA50/200 distance, cross state and RSI(14).",
-        "Relative Strength vs SPY (/relative-strength), Volatility & ATR (/volatility), Volume Spikes & Gaps (/volume-spikes) and Beta & Correlation vs SPY (/beta-correlation) and Pivot Levels (/pivots) and MACD Momentum (/macd) and Drawdowns & Recovery (/drawdowns) and Bollinger Squeeze (/bollinger) and Fibonacci Retracements (/fibonacci) and Stochastic Oscillator (/stochastic) and ADX Trend Strength (/adx) pages.",
+        "Relative Strength vs SPY (/relative-strength), Volatility & ATR (/volatility), Volume Spikes & Gaps (/volume-spikes) and Beta & Correlation vs SPY (/beta-correlation) and Pivot Levels (/pivots) and MACD Momentum (/macd) and Drawdowns & Recovery (/drawdowns) and Bollinger Squeeze (/bollinger) and Fibonacci Retracements (/fibonacci) and Stochastic Oscillator (/stochastic) and ADX Trend Strength (/adx) and Money Flow CMF (/money-flow) pages.",
     ],
   },
   {
