@@ -7,6 +7,9 @@ const ENTRIES = [
     date: "22 Dec 2026",
     title: "Futuristic dark-blue interface",
     items: [
+      "Clean shell: the big left sidebar is gone — slim top bar with the Optimus logo, search and a grid menu holding every section.",
+      "Dashboard now shows only your portfolio performance chart and the stocks in your watchlist.",
+      "Technical side panels, range selector and feature bars are dark glass with readable text (no more white panels).",
       "Renamed to Optimus: Apple-style Glass interface, cinematic deep blue, every unreadable white surface/text pairing fixed.",
       "New Optimus logo — glass O cut by an ascending market line — across the sidebar, access gate, sign-in, footer, legal pages and favicon.",
       "Technical chart now dark with no grid-square background.",
