@@ -35,7 +35,7 @@ export async function ensureInstrument(input: { symbol: string; name: string; ty
   const fallbackType = fallbackInstrumentType(symbol);
   const values = {
     canonicalSymbol: symbol,
-    name: verified?.name ?? symbol,
+    name: verified?.name ?? input.name ?? symbol,
     slug,
     type: verified ? instrumentType(verified.quoteType, fallbackType) : fallbackType,
     currency: verified?.currency ?? null,

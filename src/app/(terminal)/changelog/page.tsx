@@ -7,6 +7,8 @@ const ENTRIES = [
     date: "22 Dec 2026",
     title: "Futuristic dark-blue interface",
     items: [
+      "Portfolio: import the official Trade Republic transaction CSV — openings, increases and exits update positions, duplicates are skipped automatically, no Trade Republic number/PIN is ever requested or stored.",
+      "Technical: provider card and chart tooltip are dark glass too — no white surfaces left.",
       "Clean shell: the big left sidebar is gone — slim top bar with the Optimus logo, search and a grid menu holding every section.",
       "Dashboard now shows only your portfolio performance chart and the stocks in your watchlist.",
       "Technical side panels, range selector and feature bars are dark glass with readable text (no more white panels).",
