@@ -66,9 +66,11 @@ export default async function DashboardPage(){
   // Isolated fault injection is disabled on Vercel and outside the explicit E2E process.
   if (isDeterministicE2EProviderEnabled() && (await headers()).get("x-kairo-e2e-dashboard-failure") === "true") throw new Error("Deterministic transient Dashboard RSC failure");
   const now = new Date().getTime();
+  const romeHour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Rome" }).format(now));
+  const greeting = romeHour >= 5 && romeHour < 12 ? "Good morning" : romeHour >= 12 && romeHour < 18 ? "Good afternoon" : "Good evening";
   const userPromise = getCurrentUser().catch(() => null);
   return <div className="container-shell page-stack dashboard-page"><DashboardAutoRefresh refreshVersion={now}/>
-    <header className="dashboard-heading"><div><span className="page-kicker">Personal intelligence workspace</span><h1 className="page-title">Good afternoon<Suspense fallback={null}><GreetingName userPromise={userPromise}/></Suspense>.</h1><p className="muted mt-3 text-base">Focus on what moved, what matters and what comes next.</p></div><Link className="button-primary" href="/search"><Radar size={17}/>Explore markets</Link></header>
+    <header className="dashboard-heading"><div><span className="page-kicker">Personal intelligence workspace</span><h1 className="page-title">{greeting}<Suspense fallback={null}><GreetingName userPromise={userPromise}/></Suspense>.</h1><p className="muted mt-3 text-base">Focus on what moved, what matters and what comes next.</p></div><Link className="button-primary" href="/search"><Radar size={17}/>Explore markets</Link></header>
     <Suspense fallback={<DashboardContentFallback/>}><DashboardContent now={now} userPromise={userPromise}/></Suspense>
   </div>;
 }
