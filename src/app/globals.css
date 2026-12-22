@@ -713,3 +713,11 @@ input::placeholder,textarea::placeholder{color:#5f7cab}
 .kbd,kbd{background:#0c1e42;border-color:var(--border);color:#93b4e8}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#1d3a75;border-radius:99px}::-webkit-scrollbar-track{background:#050d22}
 .technical-toolbar,.technical-panel,.technical-drawing-toolbar{background:linear-gradient(160deg,rgb(13 30 68/.95),rgb(6 15 38/.96))!important;border-color:var(--border)!important;color:var(--ink)}
+/* === Dark polish: remaining light surfaces === */
+.gr-dashboard-widget{background:linear-gradient(100deg,color-mix(in srgb,var(--risk-color) 16%,#081633),#060f2a)!important;border-color:color-mix(in srgb,var(--risk-color) 40%,var(--border));color:var(--ink)}
+.technical-v4-command{background:#081633;border-color:var(--border);color:var(--ink)}
+.technical-v4-command>button{background:#081633;color:var(--ink);border-bottom-color:var(--border)}
+.technical-v4-command>button:hover,.technical-v4-command>button:focus-visible{background:#0c1e42}
+.technical-v4-command header button,.technical-v4-command footer{background:#0a1a3d;color:var(--muted)}
+.technical-v4-segment button.active{background:#16407c;color:#e8f1ff}
+.technical-custom-range{background:linear-gradient(160deg,rgb(13 30 68/.92),rgb(6 15 38/.94));border-color:var(--border);color:var(--ink)}
