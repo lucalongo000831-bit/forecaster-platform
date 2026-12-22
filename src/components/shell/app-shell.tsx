@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity, BarChart3, Bell, CalendarDays, ChevronLeft,
-  CircleDollarSign, Command, Gauge, Globe2, Grid3X3, Landmark, LayoutDashboard, Menu,
+  Activity, BarChart3, Bell, CalendarDays, 
+  CircleDollarSign, Command, Gauge, Globe2, Grid3X3, Landmark, LayoutDashboard,
   FlaskConical, MessageCircle, PieChart, Search, Settings, Sparkles, Star,
   TrendingUp, LockKeyhole,
 } from "lucide-react";
@@ -12,15 +12,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useMarketSearch } from "@/lib/use-market-search";
 import type { SearchInstrument, ShellData } from "@/types";
 import { useKairoChat } from "@/components/ai/kairo-chat-provider";
-import { GlobalRiskNavIndicator } from "@/components/financial/global-risk-nav-indicator";
+
 import { OptimusMark } from "@/components/shell/optimus-logo";
 
-const railItems = [
-  ["/dashboard", "Control room", LayoutDashboard], ["/search", "Discover", Search],
-  ["/global-markets", "Global markets", Globe2],
-  ["/political-intelligence", "Political intelligence", Landmark],
-  ["/calendar", "Calendar", CalendarDays], ["/watchlists", "Watchlists", Star], ["/screeners", "Screeners", Gauge], ["/movers", "Top Movers", TrendingUp],
-  ["/portfolio", "Portfolio", PieChart], ["/alerts", "Alerts", Bell], ["/backtest", "Backtest lab", FlaskConical], ["/settings", "Preferences", Settings],
+const mainItems = [
+  ["/dashboard", "Dashboard", LayoutDashboard], ["/portfolio", "Portfolio", PieChart],
+  ["/watchlists", "Watchlists", Star], ["/search", "Discover", Search],
+  ["/global-markets", "Global markets", Globe2], ["/calendar", "Calendar", CalendarDays],
+  ["/screeners", "Screeners", Gauge], ["/alerts", "Alerts", Bell],
+  ["/backtest", "Backtest lab", FlaskConical], ["/settings", "Preferences", Settings],
 ] as const;
 
 export function AppShell({ children, data, gated = false }: { children: React.ReactNode; data: ShellData; gated?: boolean }) {
@@ -29,8 +29,8 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
   const [searchOpen, setSearchOpen] = useState(false);
   const [launcherOpen, setLauncherOpen] = useState(false);
   const [lockState, setLockState] = useState<"idle" | "locking" | "error">("idle");
-  const [railCollapsed, setRailCollapsed] = useState(false);
-  const [mobileRail, setMobileRail] = useState(false);
+  
+  
   const [query, setQuery] = useState("");
   const [marketStatus, setMarketStatus] = useState(() => ({ label: data.marketStatus, detail: data.marketClosesIn }));
 
@@ -94,8 +94,8 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
   const initialSearch = useMemo<SearchInstrument[]>(() => data.searchResults.map((item) => ({ symbol: item.meta.split(" · ")[0] || item.name, name: item.name, type: "Stock", venue: item.meta, price: 0, href: item.href, source: data.source, currency: "USD" })), [data.searchResults, data.source]);
   const { results: marketMatches, loading: searchLoading, error: searchError } = useMarketSearch(query, initialSearch);
   const matches = marketMatches.map((item) => ({ name: item.name, meta: `${item.symbol} · ${item.venue}`, href: item.href, source: item.source }));
-  const launcherItems = [ ["/seasonal-favourites", "Seasonal Favourites", TrendingUp], ["/watchlists", "Watchlists", Star], ["/calendar", "Calendar", CalendarDays], ["/upcoming", "Upcoming", Bell], ["/cot", "COT Reports", BarChart3], ["/rankings", "Rankings", BarChart3], ["/breakeven", "Breakeven", CircleDollarSign], ["/screeners", "Screeners", Gauge], ["/political-intelligence", "US Gov Tracker", Landmark], ["/insider", "Insider Tracker", Activity], ["/sector-map", "Sector Map", Globe2],     ["/movers", "Top Movers", TrendingUp], ["/changelog", "Changelog", Sparkles], ["/highs-lows", "52W Highs/Lows", TrendingUp], ["/trend", "Trend & RSI", Activity], ["/relative-strength", "Relative Strength", Gauge], ["/volatility", "Volatility & ATR", Activity], ["/volume-spikes", "Volume Spikes", BarChart3], ["/beta-correlation", "Beta & Correlation", Gauge], ["/pivots", "Pivot Levels", Activity], ["/macd", "MACD Momentum", Activity], ["/drawdowns", "Drawdowns", TrendingUp], ["/bollinger", "Bollinger Squeeze", Activity], ["/fibonacci", "Fibonacci", Gauge], ["/stochastic", "Stochastic", Activity], ["/adx", "ADX Trend", Gauge], ["/money-flow", "Money Flow", BarChart3], ["/ichimoku", "Ichimoku Cloud", Globe2], ] as const;
-  const currentArea = pathname.startsWith("/instrument") ? "Equity workspace" : railItems.find(([href]) => pathname === href)?.[1] ?? "Market workspace";
+  const launcherItems = [ ...mainItems, ["/seasonal-favourites", "Seasonal Favourites", TrendingUp], ["/upcoming", "Upcoming", Bell], ["/cot", "COT Reports", BarChart3], ["/rankings", "Rankings", BarChart3], ["/breakeven", "Breakeven", CircleDollarSign], ["/political-intelligence", "US Gov Tracker", Landmark], ["/insider", "Insider Tracker", Activity], ["/sector-map", "Sector Map", Globe2],     ["/movers", "Top Movers", TrendingUp], ["/changelog", "Changelog", Sparkles], ["/highs-lows", "52W Highs/Lows", TrendingUp], ["/trend", "Trend & RSI", Activity], ["/relative-strength", "Relative Strength", Gauge], ["/volatility", "Volatility & ATR", Activity], ["/volume-spikes", "Volume Spikes", BarChart3], ["/beta-correlation", "Beta & Correlation", Gauge], ["/pivots", "Pivot Levels", Activity], ["/macd", "MACD Momentum", Activity], ["/drawdowns", "Drawdowns", TrendingUp], ["/bollinger", "Bollinger Squeeze", Activity], ["/fibonacci", "Fibonacci", Gauge], ["/stochastic", "Stochastic", Activity], ["/adx", "ADX Trend", Gauge], ["/money-flow", "Money Flow", BarChart3], ["/ichimoku", "Ichimoku Cloud", Globe2], ] as const;
+  const currentArea = pathname.startsWith("/instrument") ? "Equity workspace" : mainItems.find(([href]) => pathname === href)?.[1] ?? "Market workspace";
   const currentDate = useMemo(() => {
     const parts = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "2-digit", month: "long", timeZone: "Europe/Rome" }).formatToParts(new Date());
     const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
@@ -103,38 +103,23 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
   }, []);
 
   return (
-    <div className={`app-frame ${railCollapsed ? "is-collapsed" : ""}`}>
-      {mobileRail && <button className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMobileRail(false)}/>}
-      <aside className={`rail ${mobileRail ? "mobile-open" : ""}`}>
-        <div className="rail-brand-row">
+    <div className="app-frame">
+      <div className="app-workspace">
+        <header className="app-header">
           <Link href="/dashboard" className="brand" aria-label={`${data.brand.name} dashboard`}>
             <OptimusMark/>
             <span className="brand-name"><strong>{data.brand.name}</strong><small>{data.brand.tagline}</small></span>
           </Link>
-          <button className="rail-toggle" onClick={() => setRailCollapsed(!railCollapsed)} aria-label="Toggle navigation"><ChevronLeft className={railCollapsed ? "rotate-180" : ""}/></button>
-        </div>
-        <div className="rail-section-label">Workspace</div>
-        <nav className="rail-nav">{railItems.map(([href, label, Icon]) => <Link key={href} href={href} onClick={() => setMobileRail(false)} className={`rail-link ${pathname === href ? "active" : ""}`}><Icon size={20}/><span>{label}</span>{href === "/global-markets" && <GlobalRiskNavIndicator/>}</Link>)}</nav>
-        <div className="rail-divider"/>
-        <button className="lens-card" onClick={() => openKairo("Genera il Daily Market Narrative di oggi con regime, indici, mover, earnings, macro, news, rischi geopolitici e rilevanza per la watchlist.")}>
-          <span className="lens-icon"><Sparkles size={18}/></span>
-          <span><strong>Optimus Lens</strong><small>Daily market narrative</small></span>
-        </button>
-        <div className="market-status"><span className="status-dot"/><span><strong>{marketStatus.label}</strong><small>{marketStatus.detail}</small></span></div>
-      </aside>
-
-      <div className="app-workspace">
-        <header className="app-header">
-          <button className="mobile-menu-button" aria-label="Open navigation" onClick={() => setMobileRail(true)}><Menu size={21}/></button>
           <div className="workspace-context"><small>{currentDate}</small><strong>{currentArea}</strong></div>
           <button className="search-trigger" onClick={() => { setSearchOpen(true); setLauncherOpen(false); }} aria-expanded={searchOpen}>
             <Search size={19}/><span>Search markets</span><kbd><Command size={12}/>K</kbd>
           </button>
           <div className="header-actions">
+            <span className="header-market-status" title={marketStatus.detail}><span className="status-dot"/><span>{marketStatus.label}</span></span>
             <Link href="/alerts" className="header-icon" aria-label="Notifications"><Bell size={19}/><i/></Link>
             <button className="chat-mobile" aria-label="Open Optimus assistant" onClick={() => openKairo()}><MessageCircle size={19}/></button>
-            <button className="header-icon" aria-label="Open tools" onClick={() => { setLauncherOpen(!launcherOpen); setSearchOpen(false); }}><Grid3X3 size={19}/></button>
-            <button className="avatar" aria-label="Profile">SD</button>
+            <button className="header-icon" aria-label="Open menu" aria-expanded={launcherOpen} onClick={() => { setLauncherOpen(!launcherOpen); setSearchOpen(false); }}><Grid3X3 size={19}/></button>
+            <Link href="/settings" className="avatar" aria-label="Profile and preferences">SD</Link>
           </div>
         </header>
         <main className="terminal-content">{children}</main>
@@ -160,12 +145,12 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
       {launcherOpen && <>
         <button className="overlay-backdrop" aria-label="Close launcher" onClick={() => setLauncherOpen(false)}/>
         <nav className="launcher" aria-label="Tools launcher">
-          <div className="launcher-heading">Quick tools</div>
+          <div className="launcher-heading">Menu</div>
           {gated && <button className="launcher-lock" disabled={lockState === "locking"} onClick={lockPlatform}>
             <LockKeyhole size={20} aria-hidden="true"/>
             <span aria-live="polite">{lockState === "locking" ? "Locking…" : lockState === "error" ? "Lock failed · Retry" : "Lock Platform"}</span>
           </button>}
-          {launcherItems.map(([href, label, Icon]) => <Link key={href + label} href={href} onClick={() => setLauncherOpen(false)}><Icon size={22}/><span>{label}</span></Link>)}
+          {launcherItems.map(([href, label, Icon]) => <Link key={href + label} href={href} onClick={() => setLauncherOpen(false)} className={pathname === href ? "active" : ""}><Icon size={22}/><span>{label}</span></Link>)}
         </nav>
       </>}
       <button className="chat" aria-label="Open Optimus assistant" onClick={() => openKairo()}><MessageCircle size={22}/><span>Ask Optimus</span></button>
