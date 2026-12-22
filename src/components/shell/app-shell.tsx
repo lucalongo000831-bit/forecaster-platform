@@ -19,7 +19,7 @@ const railItems = [
   ["/dashboard", "Control room", LayoutDashboard], ["/search", "Discover", Search],
   ["/global-markets", "Global markets", Globe2],
   ["/political-intelligence", "Political intelligence", Landmark],
-  ["/calendar", "Calendar", CalendarDays], ["/watchlists", "Watchlists", Star], ["/screeners", "Screeners", Gauge],
+  ["/calendar", "Calendar", CalendarDays], ["/watchlists", "Watchlists", Star], ["/screeners", "Screeners", Gauge], ["/movers", "Top Movers", TrendingUp],
   ["/portfolio", "Portfolio", PieChart], ["/alerts", "Alerts", Bell], ["/backtest", "Backtest lab", FlaskConical], ["/settings", "Preferences", Settings],
 ] as const;
 
