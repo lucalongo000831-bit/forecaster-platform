@@ -313,7 +313,7 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
     return () => window.removeEventListener("keydown", handler);
   });
 
-  const enableAllInOne = () => { changeLayout("four-grid"); setWorkspace((current) => ({ ...current, links: { crosshair: true, symbol: true, timeframe: true }, features: Object.fromEntries(Object.keys(current.features).map((key) => [key, true])) as typeof current.features, panels: current.panels.map((panel) => ({ ...panel, indicators: panel.indicators.map((indicator) => ({ ...indicator, enabled: true })) })) })); };
+  const enableAllInOne = () => { changeLayout("four-grid"); setWorkspace((current) => ({ ...current, links: { crosshair: true, symbol: true, timeframe: true }, features: { autoSupportResistance: true, volumeProfile: true, confluence: true, marketStructure: true, mtfSupportResistance: true, divergences: true, sessionLevels: true, structureSummary: true, liquidity: true, fairValueGaps: true, displacement: true, positionPlanner: true, crossAsset: true, eventTimeline: true, showHistoricalFvg: true }, panels: current.panels.map((panel) => ({ ...panel, indicators: panel.indicators.map((indicator) => ({ ...indicator, enabled: true })) })) })); };
   const freshness = activeDataset?.meta.freshnessType ?? (activeDataset?.data.isDelayed ? "DELAYED" : "UNAVAILABLE");
   const drawingInstruction = drawingTool === "cursor" ? "Scroll to zoom · drag to explore" : `${TECHNICAL_DRAWING_REGISTRY.find((item) => item.id === drawingTool)?.description ?? "Select chart anchors"}`;
 
