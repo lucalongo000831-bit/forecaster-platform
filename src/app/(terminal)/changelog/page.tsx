@@ -8,6 +8,8 @@ const ENTRIES = [
     title: "Futuristic dark-blue interface",
     items: [
       "Entire interface restyled: deep navy, cyan accents, glass cards.",
+      "Technical rebuilt TradingView-style: vertical drawing rail on the left, flat compact top toolbar (chart type, timeframe, range, layout), slim feature strips, flat study panel on the right, refined site colouring and chart palette (teal/red candles on deep blue).",
+      "New drawing tools: Ray, Parallel channel and Pitchfork, alongside levels, trend, rectangle, Fibonacci, text and anchored VWAP.",
       "Technical workspace: All-in-one button enables four-chart layout, linked crosshair/symbol/timeframe, every feature and every indicator at once.",
       "Dashboard greeting now follows the Europe/Rome clock.",
       "Top Movers added to the left rail; remaining light surfaces (Global Risk card, command palette) brought into the dark theme.",
