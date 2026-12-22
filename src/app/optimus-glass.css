@@ -170,3 +170,25 @@ kbd { color: #a9bede !important; background: rgb(20 40 88 / 70%) !important; bor
 .technical-template-save input, .technical-sidebar > section > select {
   background: rgb(6 14 36 / 72%) !important; color: var(--ink) !important; border-color: var(--glass-line) !important;
 }
+
+/* Technical residual white surfaces: provider card + crosshair tooltip
+   (globals.css loads after this file, hence !important) */
+.technical-source-card {
+  background: linear-gradient(160deg, rgb(20 42 92 / 55%), rgb(7 16 42 / 68%)) !important;
+  border-color: var(--glass-line) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--glass-highlight), var(--glass-shadow) !important;
+}
+.technical-source-card strong { color: var(--ink) !important; }
+.technical-source-card small { color: var(--muted) !important; }
+.technical-freshness { background: rgb(37 99 235 / 28%) !important; color: #bcd6ff !important; }
+.technical-freshness.realtime, .technical-freshness.near_realtime { background: rgb(8 153 129 / 22%) !important; color: #2ee6b8 !important; }
+.technical-freshness.delayed, .technical-freshness.cached, .technical-freshness.stale { background: rgb(217 155 49 / 20%) !important; color: #f5c66b !important; }
+.technical-crosshair-tooltip {
+  background: rgb(8 18 46 / 96%) !important;
+  border-color: var(--glass-line) !important;
+  color: var(--ink) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+.technical-crosshair-tooltip strong { color: var(--ink) !important; border-bottom-color: var(--glass-line) !important; }
+.technical-crosshair-tooltip span { color: #a9bede !important; }
