@@ -1,13 +1,18 @@
 import Link from "next/link";
 
-export const metadata = { title: "Changelog · Kairo" };
+export const metadata = { title: "Changelog · Optimus" };
 
 const ENTRIES = [
   {
     date: "22 Dec 2026",
     title: "Futuristic dark-blue interface",
     items: [
+      "Renamed to Optimus: Apple-style Glass interface, cinematic deep blue, every unreadable white surface/text pairing fixed.",
+      "New Optimus logo — glass O cut by an ascending market line — across the sidebar, access gate, sign-in, footer, legal pages and favicon.",
+      "Technical chart now dark with no grid-square background.",
       "Entire interface restyled: deep navy, cyan accents, glass cards.",
+      "Technical rebuilt TradingView-style: vertical drawing rail on the left, flat compact top toolbar (chart type, timeframe, range, layout), slim feature strips, flat study panel on the right, refined site colouring and chart palette (teal/red candles on deep blue).",
+      "New drawing tools: Ray, Parallel channel and Pitchfork, alongside levels, trend, rectangle, Fibonacci, text and anchored VWAP.",
       "Technical workspace: All-in-one button enables four-chart layout, linked crosshair/symbol/timeframe, every feature and every indicator at once.",
       "Dashboard greeting now follows the Europe/Rome clock.",
       "Top Movers added to the left rail; remaining light surfaces (Global Risk card, command palette) brought into the dark theme.",
@@ -34,9 +39,9 @@ export default function ChangelogPage() {
   return (
     <div className="container-shell page-stack">
       <header>
-        <span className="page-kicker">Kairo</span>
+        <span className="page-kicker">Optimus</span>
         <h1 className="page-title">Changelog</h1>
-        <p className="muted mt-3">What changed, newest first. Kairo improves continuously — check back often.</p>
+        <p className="muted mt-3">What changed, newest first. Optimus improves continuously — check back often.</p>
       </header>
       {ENTRIES.map((entry) => (
         <section key={entry.date} className="card p-5">
