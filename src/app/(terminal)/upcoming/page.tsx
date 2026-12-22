@@ -52,7 +52,7 @@ export default async function UpcomingPage({
         <h1 className="page-title">Upcoming</h1>
         <p className="muted">
           Earnings and ex-dividend dates for the next {days} days, from the
-          Kairo market calendar. Full macro calendar stays in{" "}
+          Optimus market calendar. Full macro calendar stays in{" "}
           <Link className="table-action" href="/calendar">
             Calendar <ArrowUpRight size={14} />
           </Link>
