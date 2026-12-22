@@ -4,7 +4,8 @@ import { gateEnabled } from "@/lib/server/access-gate";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kairo — Market Intelligence",
+  metadataBase: new URL("https://forecaster-platform.vercel.app"),
+  title: "Optimus — Market Intelligence",
   description: "A responsive market analysis terminal with server-side financial data and explicit demo fallbacks.",
 };
 

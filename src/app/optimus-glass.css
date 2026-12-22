@@ -1,0 +1,130 @@
+/* Optimus — Apple-style Glass, cinematic deep blue.
+   Keeps the blue identity, removes every unreadable white surface/text
+   pairing, and gives cards, bars and panels a frosted-glass finish. */
+
+:root {
+  --glass: rgb(13 28 64 / 55%);
+  --glass-strong: rgb(10 22 52 / 72%);
+  --glass-line: rgb(125 211 252 / 16%);
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 10%);
+  --glass-shadow: 0 24px 60px rgb(0 4 24 / 45%);
+  --ink: #eef4ff; --ink-2: #c3d4f5; --muted: #93a9d4;
+}
+
+body {
+  background:
+    radial-gradient(1100px 560px at 85% -14%, rgb(37 99 235 / 34%), transparent 62%),
+    radial-gradient(900px 520px at -14% 108%, rgb(34 211 238 / 16%), transparent 56%),
+    radial-gradient(700px 420px at 55% 118%, rgb(124 58 237 / 14%), transparent 60%),
+    linear-gradient(180deg, #050d24 0%, #04091a 55%, #030714 100%);
+  background-attachment: fixed;
+  color: var(--ink);
+}
+
+/* Frosted glass surfaces */
+.card, .soft-card, .table-shell, .calendar-grid, .market-pulse, .metric-card,
+.launcher, .segmented, .instrument-toolbar, .ci-section, .ci-toolbar,
+.search-trigger, .header-icon, .icon-button, .button-outline, .button-secondary,
+.mobile-menu-button, .favorite-button, .event-strip, .lens-brief,
+.v5-chart-controls, .v5-diagnostics, .kairo-chart, .kairo-chart-empty {
+  background: linear-gradient(160deg, rgb(28 52 110 / 42%), rgb(8 18 46 / 58%)) !important;
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-highlight), var(--glass-shadow) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  color: var(--ink);
+}
+.page-stack > section:not(.grid):not(.grid-2):not(.grid-3):not(.table-shell):not(.calendar-grid):not(.market-pulse):not(.discover-panel):not(.lens-brief) {
+  background: linear-gradient(160deg, rgb(28 52 110 / 40%), rgb(8 18 46 / 56%)) !important;
+  border: 1px solid var(--glass-line) !important;
+  box-shadow: var(--glass-highlight), var(--glass-shadow) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+}
+.app-header, .rail, .technical-toolbar, .technical-drawing-toolbar,
+.technical-sidebar > section, .technical-chart-card, .technical-panel {
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+.app-header { background: rgb(5 13 34 / 62%) !important; border-bottom: 1px solid var(--glass-line); }
+.rail { background: linear-gradient(180deg, rgb(12 28 70 / 78%), rgb(4 10 30 / 88%)) !important; border-right: 1px solid var(--glass-line); }
+
+/* No white controls with light text: every field/button is dark glass */
+input, select, textarea,
+.v5-chart-controls button, .v5-chart-controls select, .v5-chart-controls input,
+.v5-presets button, .v5-presets input, .v5-presets select,
+.v5-search input, .v5-search select, .v5-study-fields input, .v5-study-fields select {
+  background: rgb(6 14 36 / 72%) !important;
+  color: var(--ink) !important;
+  border-color: var(--glass-line) !important;
+  color-scheme: dark;
+}
+input::placeholder, textarea::placeholder { color: #7d95c2 !important; opacity: 1; }
+select option { background: #0a1736; color: var(--ink); }
+.button-outline, .button-secondary, .icon-button, .header-icon, .search-trigger,
+.launcher a, .favorite-button, .instrument-tabs a { color: var(--ink-2) !important; }
+.launcher a:hover, .launcher-lock:hover { color: #fff !important; background: rgb(37 99 235 / 55%) !important; }
+.launcher-lock { color: var(--ink) !important; background: rgb(37 99 235 / 18%) !important; }
+kbd { color: #a9bede !important; background: rgb(20 40 88 / 70%) !important; border-color: var(--glass-line) !important; }
+.segmented button, .segmented a { color: var(--muted); }
+.segmented .active { color: #fff; }
+.data-table th { background: rgb(10 24 58 / 80%) !important; color: #a9c8ff !important; }
+.data-table td { color: var(--ink) !important; border-bottom-color: rgb(125 211 252 / 10%) !important; }
+.data-table tbody tr:hover { background: rgb(37 99 235 / 16%) !important; }
+.data-table tbody tr.selected { background: rgb(37 99 235 / 26%) !important; }
+.watchlist-row { border-bottom-color: rgb(125 211 252 / 10%); }
+.watchlist-row:hover { background: rgb(37 99 235 / 14%); }
+.watchlist-symbol, .table-symbol { color: #bcd6ff; background: rgb(37 99 235 / 30%); }
+.calendar-cell { background: rgb(8 18 46 / 45%) !important; border-color: rgb(125 211 252 / 10%) !important; color: var(--ink); }
+.calendar-cell:hover { background: rgb(37 99 235 / 18%) !important; }
+.calendar-day-label { background: rgb(10 24 58 / 80%) !important; color: #a9c8ff !important; }
+.ci-metric, .ci-score-card, .ci-category-grid > div, .ci-seasonality > div,
+.ci-calendar > div, .ci-sensitivity > div, .ci-limitations {
+  background: rgb(10 22 52 / 55%) !important; border-color: var(--glass-line) !important; color: var(--ink);
+}
+.ci-section-body { border-top-color: rgb(125 211 252 / 10%); }
+.ci-table th { background: rgb(10 24 58 / 80%) !important; color: #a9c8ff !important; }
+.ci-table th, .ci-table td { border-bottom-color: rgb(125 211 252 / 10%); }
+.ci-list li, .ci-checks span { color: var(--ink-2); }
+.ci-scenarios > div { background: rgb(10 22 52 / 60%) !important; }
+.ci-scenarios .bear { background: rgb(120 20 40 / 28%) !important; }
+.ci-scenarios .bull { background: rgb(6 90 70 / 30%) !important; }
+.ci-risk-grid article { background: rgb(90 50 10 / 22%) !important; border-color: rgb(245 198 107 / 22%) !important; }
+.ci-redflags article { background: rgb(120 20 40 / 24%) !important; border-color: rgb(255 143 160 / 25%) !important; color: #ffb3bf; }
+.ci-redflags p, .ci-redflags small { color: #e8b7c0; }
+.ci-catalysts article { background: rgb(6 90 70 / 26%) !important; }
+.ci-catalysts article.negative { background: rgb(120 20 40 / 26%) !important; }
+.ci-progress { background: rgb(125 211 252 / 16%); }
+.ci-loading { background: linear-gradient(90deg, rgb(20 40 88 / 50%), rgb(37 99 235 / 30%), rgb(20 40 88 / 50%)); background-size: 200% 100%; }
+.event-strip { color: var(--ink); }
+.event-strip small { color: var(--muted); }
+.kairo-chart-legend { background: rgb(8 18 46 / 60%) !important; border-bottom-color: var(--glass-line); }
+.kairo-chart-legend .kairo-chart-reset { background: rgb(20 40 88 / 70%) !important; color: var(--ink-2) !important; border-color: var(--glass-line); }
+.kairo-chart-tooltip { background: rgb(8 18 46 / 94%) !important; border-color: var(--glass-line); color: var(--ink); }
+.kairo-chart-footer { border-top-color: var(--glass-line); }
+.lens-brief { border-color: var(--glass-line) !important; }
+.metric-orbit { border-color: rgb(125 211 252 / 10%); box-shadow: 0 0 0 23px rgb(37 99 235 / 5%); }
+.pulse-item { border-right-color: rgb(125 211 252 / 10%); }
+.muted, .small-label { color: var(--muted) !important; }
+.page-kicker { color: #7dd3fc; }
+.brand-name strong { letter-spacing: .22em; text-transform: uppercase; }
+.brand:hover .brand-mark img { filter: drop-shadow(0 4px 20px rgb(56 189 248 / 75%)); }
+.brand-mark img { transition: filter .25s ease; }
+
+/* Cinematic motion, respecting reduced-motion */
+.card, .metric-card, .launcher a { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.card:hover, .metric-card:hover { transform: translateY(-2px); border-color: rgb(125 211 252 / 30%) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .card, .metric-card, .launcher a { transition: none; }
+  .card:hover, .metric-card:hover { transform: none; }
+}
+
+/* Auth + footer: dark glass so the Optimus logo and wordmark stay readable */
+.auth-shell { background: transparent; }
+.auth-form-side { background: linear-gradient(160deg, rgb(16 34 82 / 55%), rgb(4 10 30 / 72%)); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
+.auth-form h2 { color: var(--ink); }
+.auth-form label { color: var(--ink-2); }
+.auth-mobile-brand .brand-name strong { color: #fff; }
+.auth-mobile-brand .brand-name small { color: var(--muted); }
+.footer { background: rgb(5 13 34 / 72%); border-top: 1px solid var(--glass-line); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
+.footer-brand strong { color: #fff; text-transform: uppercase; }
