@@ -54,7 +54,7 @@ export default async function SeasonalFavouritesPage() {
                 <strong>{row.symbol}</strong>{" "}
                 <span className="muted">{MONTHS[month - 1]} avg {pct(row.current.mean)} · median {pct(row.current.median)}</span>
                 <p className="muted">
-                  Hit rate {row.current.hitRate === null ? "—" : `${(row.current.hitRate * 100).toFixed(0)}%`}
+                  Hit rate {row.current.hitRate === null ? "—" : `${row.current.hitRate.toFixed(0)}%`}
                   {row.next ? ` · ${MONTHS[nextMonth - 1]} avg ${pct(row.next.mean)}` : ""}
                   {` · ${row.years} years · ${row.provider}`}
                 </p>
