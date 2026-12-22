@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AreaChart, BarChart3, CandlestickChart, ChevronDown, Eraser, Expand, Grid2X2, LineChart, Maximize2, Minimize2, MousePointer2, Plus, RotateCcw, Ruler, Save, Trash2 } from "lucide-react";
+import { Anchor, AreaChart, ArrowRight, BarChart3, CandlestickChart, ChevronDown, Columns3, Eraser, Expand, GitFork, Grid2X2, LineChart, Maximize2, Minimize2, Minus, MousePointer2, MoveDiagonal, Percent, Plus, RotateCcw, Rows3, Ruler, Save, Slash, Square, Trash2, TrendingUp, Type } from "lucide-react";
 import type { MtfTechnicalLevel, PositionPlannerInput, RangedVolumeProfileResult, TechnicalChartResponse, TechnicalDrawing, TechnicalDrawingTool, TechnicalHistoricalRange, TechnicalLayout, TechnicalPanelRangeState, TechnicalPanelState, TechnicalRangeSelection, TechnicalTemplateV4, TechnicalTimeframe, TechnicalWorkspaceV4 } from "@/types";
 import { TECHNICAL_ALERT_CONDITIONS, TECHNICAL_ALERT_REGISTRY, TECHNICAL_DRAWING_REGISTRY, TECHNICAL_TIMEFRAMES, calculateAnchoredVolumeProfile, calculateCrossAssetContext, calculateFixedRangeVolumeProfile, calculateMarketStructure, calculateMtfStructure, calculateMtfTechnicalLevels, calculatePositionPlan, calculateSessionAnalytics, calculateTechnicalConfluenceV2, calculateTechnicalConfluenceV4, calculateTechnicalDivergences, calculateTechnicalLevels, calculateTechnicalStructureV4, calculateVolumeProfile, defaultTechnicalBenchmark, type TechnicalAlertConditionId } from "@/engines/technical";
 import { TechnicalTerminalChart } from "@/components/charts/technical/technical-terminal-chart";
@@ -13,6 +13,11 @@ import { MAX_CUSTOM_TECHNICAL_TEMPLATES, sanitizeTechnicalNote, technicalDrawing
 import { MAX_TECHNICAL_PROFILES_PER_DATASET, technicalV3StorageKey } from "@/lib/technical-workspace-v3";
 import { applyTechnicalTemplateV4, BUILT_IN_TECHNICAL_TEMPLATES_V4, createDefaultTechnicalWorkspaceV4, DEFAULT_POSITION_PLANNER, TECHNICAL_HISTORICAL_RANGES, technicalV4StorageKey } from "@/lib/technical-workspace-v4";
 
+const DRAWING_ICONS: Record<string, typeof Minus> = {
+  horizontal: Minus, trend: TrendingUp, "horizontal-ray": ArrowRight, vertical: Columns3,
+  rectangle: Square, "fib-retracement": Percent, "fib-extension": MoveDiagonal, text: Type,
+  "anchored-vwap": Anchor, ray: Slash, "parallel-channel": Rows3, pitchfork: GitFork,
+};
 const EMPTY_MTF_LEVELS: MtfTechnicalLevel[] = [];
 const EMPTY_RANGED_PROFILES: Array<RangedVolumeProfileResult & { id: string }> = [];
 function panelCount(layout: TechnicalLayout) { return layout === "single" ? 1 : layout === "four-grid" ? 4 : 2; }
@@ -360,8 +365,8 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
     </section>
 
     <section className="technical-drawing-toolbar" aria-label="Advanced drawing tools">
-      <button className={drawingTool === "cursor" ? "active" : ""} onClick={() => setDrawingTool("cursor")} aria-pressed={drawingTool === "cursor"}><MousePointer2 size={15}/>Pointer</button>
-      {TECHNICAL_DRAWING_REGISTRY.map((definition) => <button key={definition.id} className={drawingTool === definition.id ? "active" : ""} onClick={() => setDrawingTool(definition.id)} aria-pressed={drawingTool === definition.id} title={definition.description}><Ruler size={14}/>{definition.id === "horizontal" ? "Level" : definition.id === "trend" ? "Trend" : definition.label}</button>)}
+      <button className={drawingTool === "cursor" ? "active" : ""} onClick={() => setDrawingTool("cursor")} aria-pressed={drawingTool === "cursor"} aria-label="Pointer" title="Pointer — scroll to zoom, drag to explore"><MousePointer2 size={19}/>Pointer</button>
+      {TECHNICAL_DRAWING_REGISTRY.map((definition) => { const Icon = DRAWING_ICONS[definition.id] ?? Ruler; return <button key={definition.id} className={drawingTool === definition.id ? "active" : ""} onClick={() => setDrawingTool(definition.id)} aria-pressed={drawingTool === definition.id} aria-label={definition.label} title={`${definition.label} — ${definition.description}`}><Icon size={19}/>{definition.label}</button>; })}
       {drawingTool === "text" && <input aria-label="Drawing note" maxLength={120} value={drawingText} onChange={(event) => setDrawingText(sanitizeTechnicalNote(event.target.value))}/>}
     </section>
 
