@@ -11,6 +11,8 @@ const ENTRIES = [
       "Technical workspace: All-in-one button enables four-chart layout, linked crosshair/symbol/timeframe, every feature and every indicator at once.",
       "Dashboard greeting now follows the Europe/Rome clock.",
       "Top Movers added to the left rail; remaining light surfaces (Global Risk card, command palette) brought into the dark theme.",
+      "Seasonal Favourites page (/seasonal-favourites): current-month tendency over 20 years for 16 liquid names.",
+      "52-Week Highs & Lows page (/highs-lows) and Trend & RSI page (/trend) with SMA50/200 distance, cross state and RSI(14).",
     ],
   },
   {
