@@ -1,0 +1,56 @@
+import Link from "next/link";
+
+export const metadata = { title: "Changelog · Kairo" };
+
+const ENTRIES = [
+  {
+    date: "22 Dec 2026",
+    title: "Futuristic dark-blue interface",
+    items: [
+      "Entire interface restyled: deep navy, cyan accents, glass cards.",
+      "Technical workspace: All-in-one button enables four-chart layout, linked crosshair/symbol/timeframe, every feature and every indicator at once.",
+      "Dashboard greeting now follows the Europe/Rome clock.",
+      "Top Movers added to the left rail; remaining light surfaces (Global Risk card, command palette) brought into the dark theme.",
+    ],
+  },
+  {
+    date: "21 Dec 2026",
+    title: "Terminal grid and new sections",
+    items: [
+      "Terminal-style launcher grid with Seasonal Favourites, Watchlists, Calendar, Upcoming, COT, Rankings, Breakeven, Screeners, US Gov, Insider and Sector Map.",
+      "Screeners page with seasonality, momentum and combo cards.",
+      "Upcoming earnings and dividends calendar (/upcoming).",
+      "Rankings and breakeven pages (/rankings, /breakeven).",
+      "COT reports from CFTC data, sector map and insider tracker (/cot, /sector-map, /insider).",
+      "Top Movers page (/movers): gainers, losers, most active and market breadth across 50 US names.",
+    ],
+  },
+] as const;
+
+export default function ChangelogPage() {
+  return (
+    <div className="container-shell page-stack">
+      <header>
+        <span className="page-kicker">Kairo</span>
+        <h1 className="page-title">Changelog</h1>
+        <p className="muted mt-3">What changed, newest first. Kairo improves continuously — check back often.</p>
+      </header>
+      {ENTRIES.map((entry) => (
+        <section key={entry.date} className="card p-5">
+          <span className="page-kicker">{entry.date}</span>
+          <h2 className="mt-1 text-xl font-bold">{entry.title}</h2>
+          <ul className="mt-3 grid gap-2">
+            {entry.items.map((item) => (
+              <li key={item} className="muted">· {item}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p className="muted">
+        Explore the newest sections: <Link href="/movers">Top Movers</Link> · <Link href="/screeners">Screeners</Link> ·{" "}
+        <Link href="/upcoming">Upcoming</Link> · <Link href="/cot">COT</Link>
+      </p>
+    </div>
+  );
+}
+
