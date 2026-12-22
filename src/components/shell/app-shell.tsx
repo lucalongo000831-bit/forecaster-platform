@@ -17,9 +17,9 @@ import { OptimusMark } from "@/components/shell/optimus-logo";
 
 const mainItems = [
   ["/dashboard", "Dashboard", LayoutDashboard], ["/portfolio", "Portfolio", PieChart],
-  ["/search", "Discover", Search],
+  ["/watchlists", "Watchlists", Star], ["/search", "Discover", Search],
   ["/global-markets", "Global markets", Globe2], ["/calendar", "Calendar", CalendarDays],
-  ["/alerts", "Alerts", Bell],
+  ["/screeners", "Screeners", Gauge], ["/alerts", "Alerts", Bell],
   ["/backtest", "Backtest lab", FlaskConical], ["/settings", "Preferences", Settings],
 ] as const;
 
