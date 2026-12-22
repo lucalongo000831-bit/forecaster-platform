@@ -109,7 +109,10 @@ export type TechnicalDrawingType =
   | "fib-retracement"
   | "fib-extension"
   | "text"
-  | "anchored-vwap";
+  | "anchored-vwap"
+  | "ray"
+  | "parallel-channel"
+  | "pitchfork";
 
 export type TechnicalDrawingTool = "cursor" | TechnicalDrawingType;
 

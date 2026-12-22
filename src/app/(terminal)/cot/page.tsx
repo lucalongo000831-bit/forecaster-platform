@@ -156,7 +156,7 @@ export default async function CotPage({
       </section>
       <p className="muted">
         Source: CFTC public reporting (publicreporting.cftc.gov), cached by
-        the Kairo provider gateway. Weekly data, published with a lag.
+        the Optimus provider gateway. Weekly data, published with a lag.
       </p>
     </main>
   );

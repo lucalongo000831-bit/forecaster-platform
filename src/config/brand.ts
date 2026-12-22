@@ -1,7 +1,7 @@
 import type { BrandIdentity } from "@/types";
 
 export const brandIdentity: BrandIdentity = {
-  name: "Kairo",
+  name: "Optimus",
   suffix: "Intelligence",
   tagline: "Market intelligence",
 };

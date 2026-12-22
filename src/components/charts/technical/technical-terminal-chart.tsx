@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, LogicalRange, MouseEventParams, SeriesMarker, SeriesType, Time } from "lightweight-charts";
-import { anchoredVwap, calculateIndicatorSeries, calculateVolumeProfile, drawingDefinition, fibonacciExtension, fibonacciRetracement, heikinAshi, horizontalRayDrawingSegment, normalizeSeriesAtCommonStart, rectangleDrawingSegments } from "@/engines/technical";
+import { anchoredVwap, calculateIndicatorSeries, calculateVolumeProfile, drawingDefinition, fibonacciExtension, fibonacciRetracement, heikinAshi, horizontalRayDrawingSegment, normalizeSeriesAtCommonStart, parallelChannelSegments, pitchforkSegments, rayDrawingSegment, rectangleDrawingSegments } from "@/engines/technical";
 import type { MarketStructureResult, MtfTechnicalLevel, PositionPlannerResult, RangedVolumeProfileResult, TechnicalChartDataset, TechnicalChartType, TechnicalDivergence, TechnicalDrawing, TechnicalDrawingPoint, TechnicalDrawingTool, TechnicalIndicatorConfig, TechnicalLevel, TechnicalSessionAnalytics, TechnicalStructureV4Result } from "@/types";
 import { kairoChartTheme } from "../chart-theme";
 import { atrTrailingStop, directionalMovement, donchianChannels, movingAverageOnVisibleHistory, supertrend } from "@/engines/technical/studies-v5";
@@ -146,8 +146,8 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
       chart = chartRef.current ?? library.createChart(hostRef.current, {
         width: hostRef.current.clientWidth,
         height: hostRef.current.clientHeight,
-        layout: { background: { type: library.ColorType.Solid, color: "#fff" }, textColor: kairoChartTheme.textSecondary, attributionLogo: true, panes: { separatorColor: kairoChartTheme.grid, separatorHoverColor: kairoChartTheme.primary, enableResize: true }, fontFamily: "var(--font-sans, Inter, ui-sans-serif, system-ui)" },
-        grid: { vertLines: { color: kairoChartTheme.grid, style: library.LineStyle.Dotted }, horzLines: { color: kairoChartTheme.grid, style: library.LineStyle.Dotted } },
+        layout: { background: { type: library.ColorType.Solid, color: kairoChartTheme.background }, textColor: kairoChartTheme.textSecondary, attributionLogo: true, panes: { separatorColor: kairoChartTheme.grid, separatorHoverColor: kairoChartTheme.primary, enableResize: true }, fontFamily: "var(--font-sans, Inter, ui-sans-serif, system-ui)" },
+        grid: { vertLines: { visible: false }, horzLines: { visible: false } },
         crosshair: { mode: library.CrosshairMode.Normal, vertLine: { color: kairoChartTheme.crosshair, style: library.LineStyle.Dashed }, horzLine: { color: kairoChartTheme.crosshair, style: library.LineStyle.Dashed } },
         // Subpixel overview spacing lets Fit all include the full returned
         // history, including MAX on mobile. Zooming still reveals each candle.
@@ -366,7 +366,7 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
     }
     drawings.filter((drawing) => drawing.visible).forEach((drawing) => {
       const selected = drawing.id === selectedDrawingId;
-      const color = selected ? "#5267e8" : "#f4a525";
+      const color = selected ? "#2dd4ee" : "#4f8cff";
       const width = selected ? 3 : 2;
       if (drawing.type === "horizontal" && drawing.points[0]) addPriceLine(drawing.points[0].price, "Drawing", color, width);
       if (drawing.type === "trend" && drawing.points.length === 2) addSeries(drawing.points, color, width);
@@ -376,6 +376,9 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
       if (drawing.type === "fib-retracement" && drawing.points.length === 2) fibonacciRetracement(drawing.points[0].price, drawing.points[1].price).forEach((level) => addPriceLine(level.price, `${level.ratio} — ${priceLabel(level.price, precision)}`, color));
       if (drawing.type === "fib-extension" && drawing.points.length === 3) fibonacciExtension(drawing.points[0].price, drawing.points[1].price, drawing.points[2].price).forEach((level) => addPriceLine(level.price, `${level.ratio} — ${priceLabel(level.price, precision)}`, color));
       if (drawing.type === "text" && drawing.points[0]) addPriceLine(drawing.points[0].price, drawing.text ?? "Note", color, width);
+      if (drawing.type === "ray" && drawing.points.length === 2) addSeries(rayDrawingSegment(drawing.points[0], drawing.points[1], dataset.bars.at(-1)!.timestamp), color, width);
+      if (drawing.type === "parallel-channel" && drawing.points.length === 3) parallelChannelSegments(drawing.points[0], drawing.points[1], drawing.points[2]).forEach((segment) => addSeries(segment, color, width));
+      if (drawing.type === "pitchfork" && drawing.points.length === 3) pitchforkSegments(drawing.points[0], drawing.points[1], drawing.points[2]).forEach((segment) => addSeries(segment, color, width));
       if (drawing.type === "anchored-vwap" && drawing.points[0]) {
         const values = anchoredVwap(dataset.bars, drawing.points[0].timestamp);
         addSeries(values.flatMap<TechnicalDrawingPoint>((value, index) => value === null ? [] : [{ timestamp: dataset.bars[index].timestamp, price: value }]), color, width);
