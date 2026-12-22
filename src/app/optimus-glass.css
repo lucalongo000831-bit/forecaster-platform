@@ -128,3 +128,45 @@ kbd { color: #a9bede !important; background: rgb(20 40 88 / 70%) !important; bor
 .auth-mobile-brand .brand-name small { color: var(--muted); }
 .footer { background: rgb(5 13 34 / 72%); border-top: 1px solid var(--glass-line); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
 .footer-brand strong { color: #fff; text-transform: uppercase; }
+
+
+/* Clean shell: no big sidebar — slim top bar + grid menu (Luca, 22 Dec) */
+.app-frame, .app-frame.is-collapsed { display: block !important; }
+.app-header .brand { flex: 0 0 auto; }
+.app-header .brand-mark { width: 38px; height: 38px; flex-basis: 38px; }
+.header-market-status { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.launcher { width: min(560px, calc(100vw - 32px)); grid-template-columns: repeat(4, 1fr); }
+.launcher a.active { color: #fff !important; background: rgb(37 99 235 / 55%) !important; }
+.dashboard-empty { display: grid; justify-items: center; gap: 8px; padding: 44px 20px; color: var(--muted); text-align: center; }
+.dashboard-empty p { margin: 0; font-size: 13px; }
+@media (max-width: 900px) {
+  .workspace-context, .header-market-status, .brand-name small { display: none; }
+  .launcher { grid-template-columns: repeat(3, 1fr); right: 16px; }
+  .app-header { padding: 0 16px; gap: 12px; }
+}
+
+/* Technical: no white panels with pale text (globals.css loads after this
+   file, so these need the extra specificity / !important) */
+.technical-sidebar > section, .technical-v2-featurebar, .technical-v3-featurebar,
+.technical-range-selector, .technical-panel, .technical-chart-card {
+  background: linear-gradient(160deg, rgb(20 42 92 / 55%), rgb(7 16 42 / 68%)) !important;
+  border-color: var(--glass-line) !important;
+  color: var(--ink) !important;
+}
+.technical-sidebar header { border-bottom-color: var(--glass-line) !important; }
+.technical-sidebar header strong, .technical-panel strong { color: var(--ink) !important; }
+.technical-sidebar header small, .technical-sidebar section > p,
+.technical-range-selector > span { color: var(--muted) !important; }
+.technical-v2-featurebar label, .technical-v3-featurebar label {
+  background: rgb(10 24 58 / 60%) !important; color: var(--ink-2) !important;
+}
+.technical-v2-featurebar label:has(input:checked), .technical-v3-featurebar label:has(input:checked) {
+  background: rgb(37 99 235 / 45%) !important; color: #fff !important;
+}
+.technical-chips button { background: rgb(37 99 235 / 28%) !important; color: #cfe4ff !important; }
+.technical-range-selector button { color: var(--ink-2) !important; }
+.technical-range-selector button.active { background: rgb(37 99 235 / 70%) !important; color: #fff !important; }
+.technical-panel-fields input, .technical-panel-fields select,
+.technical-template-save input, .technical-sidebar > section > select {
+  background: rgb(6 14 36 / 72%) !important; color: var(--ink) !important; border-color: var(--glass-line) !important;
+}
