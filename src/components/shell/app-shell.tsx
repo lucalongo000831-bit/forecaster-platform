@@ -6,13 +6,14 @@ import {
   Activity, BarChart3, Bell, CalendarDays, ChevronLeft,
   CircleDollarSign, Command, Gauge, Globe2, Grid3X3, Landmark, LayoutDashboard, Menu,
   FlaskConical, MessageCircle, PieChart, Search, Settings, Sparkles, Star,
-  TrendingUp, UserRound, LockKeyhole,
+  TrendingUp, LockKeyhole,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useMarketSearch } from "@/lib/use-market-search";
 import type { SearchInstrument, ShellData } from "@/types";
 import { useKairoChat } from "@/components/ai/kairo-chat-provider";
 import { GlobalRiskNavIndicator } from "@/components/financial/global-risk-nav-indicator";
+import { OptimusMark } from "@/components/shell/optimus-logo";
 
 const railItems = [
   ["/dashboard", "Control room", LayoutDashboard], ["/search", "Discover", Search],
@@ -107,7 +108,7 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
       <aside className={`rail ${mobileRail ? "mobile-open" : ""}`}>
         <div className="rail-brand-row">
           <Link href="/dashboard" className="brand" aria-label={`${data.brand.name} dashboard`}>
-            <span className="brand-mark"><span/></span>
+            <OptimusMark/>
             <span className="brand-name"><strong>{data.brand.name}</strong><small>{data.brand.tagline}</small></span>
           </Link>
           <button className="rail-toggle" onClick={() => setRailCollapsed(!railCollapsed)} aria-label="Toggle navigation"><ChevronLeft className={railCollapsed ? "rotate-180" : ""}/></button>
@@ -117,7 +118,7 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
         <div className="rail-divider"/>
         <button className="lens-card" onClick={() => openKairo("Genera il Daily Market Narrative di oggi con regime, indici, mover, earnings, macro, news, rischi geopolitici e rilevanza per la watchlist.")}>
           <span className="lens-icon"><Sparkles size={18}/></span>
-          <span><strong>Kairo Lens</strong><small>Daily market narrative</small></span>
+          <span><strong>Optimus Lens</strong><small>Daily market narrative</small></span>
         </button>
         <div className="market-status"><span className="status-dot"/><span><strong>{marketStatus.label}</strong><small>{marketStatus.detail}</small></span></div>
       </aside>
@@ -131,7 +132,7 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
           </button>
           <div className="header-actions">
             <Link href="/alerts" className="header-icon" aria-label="Notifications"><Bell size={19}/><i/></Link>
-            <button className="chat-mobile" aria-label="Open Kairo assistant" onClick={() => openKairo()}><MessageCircle size={19}/></button>
+            <button className="chat-mobile" aria-label="Open Optimus assistant" onClick={() => openKairo()}><MessageCircle size={19}/></button>
             <button className="header-icon" aria-label="Open tools" onClick={() => { setLauncherOpen(!launcherOpen); setSearchOpen(false); }}><Grid3X3 size={19}/></button>
             <button className="avatar" aria-label="Profile">SD</button>
           </div>
@@ -167,7 +168,7 @@ export function AppShell({ children, data, gated = false }: { children: React.Re
           {launcherItems.map(([href, label, Icon]) => <Link key={href + label} href={href} onClick={() => setLauncherOpen(false)}><Icon size={22}/><span>{label}</span></Link>)}
         </nav>
       </>}
-      <button className="chat" aria-label="Open Kairo assistant" onClick={() => openKairo()}><MessageCircle size={22}/><span>Ask Kairo</span></button>
+      <button className="chat" aria-label="Open Optimus assistant" onClick={() => openKairo()}><MessageCircle size={22}/><span>Ask Optimus</span></button>
     </div>
   );
 }
