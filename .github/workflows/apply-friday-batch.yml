@@ -1,0 +1,23 @@
+name: Apply Friday batch patch
+on:
+  push:
+    branches: [feat/friday-batch-20261225]
+    paths: [friday-batch.patch]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/friday-batch-20261225
+      - name: Apply batch patch
+        run: |
+          git apply --binary friday-batch.patch
+          rm friday-batch.patch .github/workflows/apply-friday-batch.yml
+          git config user.name "Friday"
+          git config user.email "friday@users.noreply.github.com"
+          git add -A
+          git commit -m "Friday batch: Glass UI, Technical, Portfolio reference layout and Trade Republic import"
+          git push
