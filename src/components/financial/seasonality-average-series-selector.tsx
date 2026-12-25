@@ -123,7 +123,7 @@ export function SeasonalityAverageSeriesSelector({
     <button
       ref={buttonRef}
       type="button"
-      className={`relative grid size-9 place-items-center rounded-xl border transition ${open ? "border-[var(--navy)] bg-[var(--navy)] text-white shadow-lg" : "border-[var(--border)] bg-white text-[var(--ink-2)] hover:border-[#9ca8d8] hover:bg-[#f4f6ff] hover:text-[var(--violet)]"}`}
+      className={`relative grid size-9 place-items-center rounded-xl border transition ${open ? "border-[var(--navy)] bg-[var(--navy)] text-white shadow-lg" : "border-[var(--border)] bg-white text-[var(--ink-2)] hover:border-[#9ca8d8] hover:bg-blue-900/40 hover:text-[var(--violet)]"}`}
       aria-label="Configure average series"
       aria-haspopup="dialog"
       aria-expanded={open}
@@ -144,7 +144,7 @@ export function SeasonalityAverageSeriesSelector({
     >
       <div className="mb-4 flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
         <div><strong className="block text-sm">Average series</strong><p className="muted mt-1 text-xs">Shared across daily, weekly and monthly views.</p></div>
-        <span className="badge bg-[#e8fbf4] text-[var(--accent-dark)]">{activeCount} active</span>
+        <span className="badge bg-emerald-500/15 text-[var(--accent-dark)]">{activeCount} active</span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">

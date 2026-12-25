@@ -19,13 +19,21 @@ export function proxy(request: NextRequest) {
   const enabled = gateEnabled();
   if (enabled) {
     const read = request.method === "GET" || request.method === "HEAD";
-    if (read && (pathname === "/icon.svg" || pathname.startsWith("/_next/static/"))) {
+    if (read && (pathname === "/icon.png" || pathname === "/apple-icon.png" ||
+        pathname === "/manifest.webmanifest" ||
+        pathname === "/opengraph-image.jpg" || pathname.startsWith("/_next/static/"))) {
       return NextResponse.next();
     }
     if (read && pathname === "/robots.txt") {
       return new NextResponse("User-agent: *\nDisallow: /\n", {
         headers: { ...privateHeaders, "Content-Type": "text/plain; charset=utf-8" },
       });
+    }
+    if (read && pathname === "/sitemap.xml") {
+      return new NextResponse(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>\n',
+        { headers: { ...privateHeaders, "Content-Type": "application/xml; charset=utf-8" } },
+      );
     }
     if ((read && pathname === "/access") ||
         (request.method === "POST" && (pathname === "/api/access/unlock" || pathname === "/api/access/lock")) ||

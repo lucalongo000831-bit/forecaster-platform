@@ -4,6 +4,7 @@ import { ArrowRight, PieChart, Star } from "lucide-react";
 import { headers } from "next/headers";
 import { MainPriceChart } from "@/components/charts/lightweight/lightweight-financial-charts";
 import { DashboardAutoRefresh } from "@/components/financial/dashboard-auto-refresh";
+import { CompanyLogo } from "@/components/financial/company-logo";
 import { formatCurrency, formatPercent, instrumentPath } from "@/lib";
 import { getCurrentUser } from "@/lib/server/auth";
 import { withServerTimeout } from "@/lib/server/promise-timeout";
@@ -58,7 +59,14 @@ async function DashboardContent({ userPromise }: { userPromise: Promise<CurrentU
         .catch(() => null)
     : null;
   const portfolio = privateData?.portfolios[0];
-  const series = await portfolioSeries(portfolio).catch(() => []);
+  const history = await portfolioSeries(portfolio).catch(() => []);
+  // Honest fallback when price history is unavailable: cost basis vs current
+  // value, so the portfolio chart never silently disappears.
+  const costBasis = (portfolio?.positions ?? []).reduce((sum, position) => sum + position.quantity * position.averagePrice, 0);
+  const series = history.length > 1 ? history
+    : portfolio?.totalMarketValue != null && costBasis > 0
+      ? [{ label: "Cost basis", value: costBasis }, { label: "Now", value: portfolio.totalMarketValue }]
+      : history;
   const seen = new Set<string>();
   const watchlist = (privateData?.lists.flatMap((list) => list.items) ?? []).filter((item) => {
     if (seen.has(item.symbol)) return false;
@@ -72,11 +80,11 @@ async function DashboardContent({ userPromise }: { userPromise: Promise<CurrentU
         <div>
           <span className="page-kicker">Portfolio</span>
           <h2 className="mt-2 text-2xl font-bold tracking-tight">
-            {portfolio ? formatCurrency(portfolio.totalMarketValue, portfolio.baseCurrency, 0) : "No portfolio yet"}
+            {portfolio?.totalMarketValue != null ? `${formatCurrency(portfolio.totalMarketValue, portfolio.baseCurrency, 0)}${portfolio.valuationPartial ? " · partial" : ""}` : portfolio ? "Valuation unavailable" : "No portfolio yet"}
           </h2>
           <p className="muted mt-1 text-xs">
             {portfolio
-              ? `${formatCurrency(portfolio.unrealizedPnl, portfolio.baseCurrency, 0)} unrealized · ${formatCurrency(portfolio.realizedPnl, portfolio.baseCurrency, 0)} realized · current holdings, last 6 months`
+              ? `${portfolio.unrealizedPnl != null ? formatCurrency(portfolio.unrealizedPnl, portfolio.baseCurrency, 0) : "Unavailable"} unrealized · ${formatCurrency(portfolio.realizedPnl, portfolio.baseCurrency, 0)} realized · current holdings, last 6 months`
               : user ? "Create a portfolio to see its performance here." : "Sign in to see your portfolio performance here."}
           </p>
         </div>
@@ -85,15 +93,15 @@ async function DashboardContent({ userPromise }: { userPromise: Promise<CurrentU
         </Link>
       </div>
       {series.length > 1
-        ? <MainPriceChart data={series} referenceValue={portfolio?.totalMarketValue} currency={portfolio?.baseCurrency}/>
-        : <div className="dashboard-empty"><PieChart size={22}/><p>{portfolio ? "Add positions to draw the performance chart." : "Your portfolio chart will appear here."}</p></div>}
+        ? <MainPriceChart data={series} referenceValue={portfolio?.totalMarketValue ?? undefined} currency={portfolio?.baseCurrency}/>
+        : <div className="dashboard-empty"><PieChart size={22}/><p>{portfolio?.positions.length ? "Price history is unavailable right now — retry shortly." : portfolio ? "Add positions to draw the performance chart." : "Your portfolio chart will appear here."}</p></div>}
     </section>
 
     <section className="card watchlist-card overflow-hidden">
       <div className="watchlist-head"><div><span className="page-kicker">Watchlist</span><h2>Your stocks</h2></div><Star size={18}/></div>
       {watchlist.length ? watchlist.map((row) => (
         <Link href={instrumentPath({ market: row.market || "market", symbol: row.symbol }, "overview")} key={row.symbol} className="watchlist-row">
-          <span className="watchlist-symbol">{row.symbol.replace(/[^A-Z0-9]/g, "").slice(0, 2)}</span>
+          <CompanyLogo symbol={row.symbol} name={row.name} className="watchlist-symbol"/>
           <div><strong>{row.symbol}</strong><small>{row.name}</small></div>
           <div>
             <strong>{row.price === null ? "—" : formatCurrency(row.price, row.currency ?? "USD")}</strong>
@@ -116,7 +124,7 @@ export default async function DashboardPage() {
   const greeting = romeHour >= 5 && romeHour < 12 ? "Good morning" : romeHour >= 12 && romeHour < 18 ? "Good afternoon" : "Good evening";
   const userPromise = getCurrentUser().catch(() => null);
   return <div className="container-shell page-stack dashboard-page"><DashboardAutoRefresh refreshVersion={now}/>
-    <header className="dashboard-heading"><div><span className="page-kicker">Optimus</span><h1 className="page-title">{greeting}<Suspense fallback={null}><GreetingName userPromise={userPromise}/></Suspense>.</h1></div></header>
+    <header className="dashboard-heading"><div><span className="page-kicker">Friday</span><h1 className="page-title">{greeting}<Suspense fallback={null}><GreetingName userPromise={userPromise}/></Suspense>.</h1></div></header>
     <Suspense fallback={<DashboardFallback/>}><DashboardContent userPromise={userPromise}/></Suspense>
   </div>;
 }

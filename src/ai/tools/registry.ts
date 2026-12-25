@@ -42,7 +42,7 @@ export const kairoTools: FunctionTool[] = [
   tool("get_fundamental_analysis", "Metriche fondamentali e qualità finanziaria calcolata."),
   tool("get_technical_analysis", "Trend, momentum, RSI, MACD, volatilità, supporti e resistenze.", jsonObject({ symbol: stringProperty("Ticker"), horizon: { type: "string", enum: ["intraday", "1d", "1w", "1m", "3m", "6m", "12m", "long"] } }, ["symbol", "horizon"])),
   tool("get_seasonality", "Stagionalità calcolata sui prezzi storici.", jsonObject({ symbol: stringProperty("Ticker"), window: { type: "string", enum: ["1Y", "5Y", "10Y", "15Y", "20Y", "MAX"] } }, ["symbol", "window"])),
-  tool("get_signals", "Segnale multifattoriale KAIRO.", jsonObject({ symbol: stringProperty("Ticker"), horizon: { type: "string", enum: ["intraday", "1d", "1w", "1m", "3m", "6m", "12m", "long"] } }, ["symbol", "horizon"])),
+  tool("get_signals", "Segnale multifattoriale Friday.", jsonObject({ symbol: stringProperty("Ticker"), horizon: { type: "string", enum: ["intraday", "1d", "1w", "1m", "3m", "6m", "12m", "long"] } }, ["symbol", "horizon"])),
   tool("get_forecast", "Forecast quantitativo con scenari e confidenza.", jsonObject({ symbol: stringProperty("Ticker"), horizon: { type: "string", enum: ["1d", "5d", "10d", "20d", "1m", "3m", "6m", "12m"] } }, ["symbol", "horizon"])),
   tool("get_targets", "Target analyst, tecnico e composito.", jsonObject({ symbol: stringProperty("Ticker"), horizon: { type: "string", enum: ["3m", "6m", "12m", "long"] } }, ["symbol", "horizon"])),
   tool("get_analyst_estimates", "Consensus e stime disponibili degli analisti."),
@@ -51,7 +51,7 @@ export const kairoTools: FunctionTool[] = [
   tool("get_dividends", "Calendario dividendi verificato.", jsonObject({ symbol: stringProperty("Ticker"), from: stringProperty("Data ISO iniziale"), to: stringProperty("Data ISO finale") }, ["symbol", "from", "to"])),
   tool("get_macro_events", "Eventi macroeconomici in un intervallo.", jsonObject({ from: stringProperty("Data ISO iniziale"), to: stringProperty("Data ISO finale") }, ["from", "to"])),
   tool("get_news", "News originali con link e timestamp."),
-  tool("get_news_sentiment", "Sentiment news calcolato da KAIRO."),
+  tool("get_news_sentiment", "Sentiment news calcolato da Friday."),
   tool("get_political_trades", "Transazioni politiche disponibili; restituisce non disponibile se la fonte non le copre.", jsonObject({ symbol: stringProperty("Ticker"), market: stringProperty("Mercato") }, ["symbol", "market"])),
   tool("get_company_intelligence", "Report societario consolidato downside-first: qualità, valuation, rischi, scenari e fonti."),
   tool("get_crypto_intelligence", "Contesto crypto basato su prezzo, trend, volatilità, forecast, news e rischio; esclude i fondamentali societari."),
@@ -61,7 +61,7 @@ export const kairoTools: FunctionTool[] = [
   tool("get_peer_comparison", "Confronto peer verificato o limite esplicito se assente."),
   tool("get_reverse_dcf", "Reverse DCF e crescita implicita."),
   tool("get_dcf", "Scenari DCF bear/base/bull con ipotesi."),
-  tool("get_backtest_summary", "Backtest storico KAIRO sintetico, non una previsione.", jsonObject({ symbol: stringProperty("Ticker"), benchmark: stringProperty("Benchmark, ad esempio ^GSPC"), from: stringProperty("Data ISO iniziale"), to: stringProperty("Data ISO finale") }, ["symbol", "benchmark", "from", "to"])),
+  tool("get_backtest_summary", "Backtest storico Friday sintetico, non una previsione.", jsonObject({ symbol: stringProperty("Ticker"), benchmark: stringProperty("Benchmark, ad esempio ^GSPC"), from: stringProperty("Data ISO iniziale"), to: stringProperty("Data ISO finale") }, ["symbol", "benchmark", "from", "to"])),
   tool("get_user_watchlists", "Watchlist dell'utente corrente per valutare la rilevanza del Daily Market Narrative.", jsonObject({}, [])),
 ];
 
@@ -72,7 +72,7 @@ export interface KairoToolResult {
 }
 
 function source(provider: string, symbol: string | null, timestamp: string | null, currency: string | null = null, kind: KairoSource["kind"] = "FACT", url: string | null = null): KairoSource {
-  return { provider, label: provider === "calculated" ? "KAIRO calculated" : provider, url, timestamp, symbol, currency, kind };
+  return { provider, label: provider === "calculated" ? "Friday calculated" : provider, url, timestamp, symbol, currency, kind };
 }
 
 function compact(value: unknown, depth = 0): unknown {
@@ -98,7 +98,7 @@ function companySources(report: Awaited<ReturnType<typeof getCompanyIntelligence
 export async function executeKairoTool(name: string, rawArguments: unknown, pageContext: KairoPageContext, userId: string): Promise<KairoToolResult> {
   if (name === "get_user_watchlists") {
     const lists = await listWatchlists(userId);
-    return { data: compact(lists), sources: [source("KAIRO account data", null, new Date().toISOString())] };
+    return { data: compact(lists), sources: [source("Friday account data", null, new Date().toISOString())] };
   }
   const pageSymbol = pageContext.symbol;
   if (name === "search_instrument") {

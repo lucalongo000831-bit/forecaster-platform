@@ -26,33 +26,62 @@ export function AccessForm({ next }: { next: string }) {
         window.location.replace((await response.json()).next);
         return;
       }
-      if (response.status === 401) setMessage("Incorrect password. Please try again.");
-      else if (response.status === 429) setMessage("Too many attempts. Please try again in 15 minutes.");
+      if (response.status === 401) setMessage("Password non corretta. Riprova.");
+      else if (response.status === 429) setMessage("Troppi tentativi. Riprova tra 15 minuti.");
       else throw new Error();
     } catch {
-      setMessage("Access temporarily unavailable. Please try again later.");
+      setMessage("Accesso temporaneamente non disponibile. Riprova più tardi.");
     }
     input.value = "";
     setBusy(false);
     input.focus();
   }
 
-  return <form method="post" onSubmit={unlock} aria-busy={busy}>
-    <label htmlFor="password">Access password</label>
-    <div className={styles.field}>
-      <LockKeyhole size={17} aria-hidden="true"/>
-      <input id="password" name="password" required maxLength={128} type={visible ? "text" : "password"}
-        readOnly={busy} autoComplete="current-password" spellCheck={false} autoCapitalize="none"
-        aria-invalid={!!message} aria-describedby="access-error"/>
-      <button type="button" disabled={busy} onClick={() => setVisible(!visible)}
-        aria-label={visible ? "Hide password" : "Show password"}>
-        {visible ? <EyeOff size={19}/> : <Eye size={19}/>}
+  return (
+    <form method="post" onSubmit={unlock} aria-busy={busy}>
+      <label className={styles.srOnly} htmlFor="password">Password di accesso</label>
+      <div className={styles.field}>
+        <LockKeyhole size={18} aria-hidden="true" />
+        <input id="password" name="password" required maxLength={128} placeholder="Password"
+          type={visible ? "text" : "password"} readOnly={busy} autoComplete="current-password"
+          spellCheck={false} autoCapitalize="none" aria-invalid={!!message}
+          aria-describedby="access-error access-note" />
+        <button type="button" disabled={busy} onClick={() => setVisible(!visible)}
+          aria-label={visible ? "Nascondi password" : "Mostra password"}>
+          {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+        </button>
+      </div>
+
+      <div className={styles.options}>
+        <label className={styles.remember}>
+          <input type="checkbox" checked disabled aria-describedby="access-note" />
+          Ricordami
+        </label>
+        <button type="button" className={styles.forgot} disabled
+          title="Per la password di accesso contatta l'amministratore">
+          Password dimenticata?
+        </button>
+      </div>
+      <p id="access-note" className={styles.note}>
+        Sessione valida 30 giorni · Google/Apple non ancora disponibili.
+      </p>
+      <div id="access-error" role="alert" className={styles.error}>{message}</div>
+
+      <button type="submit" className={styles.submit} disabled={busy}>
+        {busy ? <>Accesso… <LoaderCircle className={styles.spin} size={18} /></>
+          : <>Accedi <ArrowRight size={19} /></>}
       </button>
-    </div>
-    <div id="access-error" role="alert" className={styles.error}>{message}</div>
-    <button type="submit" className={styles.submit} disabled={busy}>
-      {busy ? <>Unlocking… <LoaderCircle className={styles.spin} size={18}/></>
-        : <>Unlock Platform <ArrowRight size={18}/></>}
-    </button>
-  </form>;
+
+      <div className={styles.divider} aria-hidden="true"><span>oppure</span></div>
+      <div className={styles.social}>
+        <button type="button" disabled aria-describedby="social-note">
+          <span className={styles.googleG} aria-hidden="true">G</span> Google
+        </button>
+        <button type="button" disabled aria-describedby="social-note">
+          <span aria-hidden="true">●</span> Apple
+        </button>
+      </div>
+      <p className={styles.create}>Non hai un account? <span>Crea un account dopo lo sblocco</span></p>
+    </form>
+  );
 }

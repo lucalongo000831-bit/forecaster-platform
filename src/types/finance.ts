@@ -1,5 +1,5 @@
 export type Signal = "BUY" | "HOLD" | "SELL";
-export type DataSource = "yahoo" | "fmp" | "alpha-vantage" | "massive" | "eodhd" | "finnhub" | "coingecko" | "sec-edgar" | "esef" | "bargo" | "capitol-exposed" | "calculated" | "mock" | "unavailable";
+export type DataSource = "yahoo" | "fmp" | "alpha-vantage" | "massive" | "eodhd" | "finnhub" | "coingecko" | "twelvedata" | "sec-edgar" | "esef" | "bargo" | "capitol-exposed" | "calculated" | "mock" | "unavailable";
 
 export interface InstrumentRef {
   market: string;
@@ -156,6 +156,13 @@ export interface SearchInstrument {
   price: number;
   href: string;
   currency?: string;
+  changePercent?: number;
+  volume?: number | null;
+  marketCap?: number | null;
+  dayHigh?: number | null;
+  dayLow?: number | null;
+  asOf?: string;
+  isDelayed?: boolean;
   source?: DataSource;
 }
 

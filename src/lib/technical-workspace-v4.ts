@@ -24,7 +24,7 @@ function extendFeatures(features?: Partial<TechnicalFeatureStateV4>): TechnicalF
 function fromV3(workspace: TechnicalWorkspaceV3): TechnicalWorkspaceV4 {
   return { ...workspace, version: 4, features: extendFeatures(workspace.features), customTemplates: workspace.customTemplates.map((row) => ({ ...row, features: extendFeatures(row.features) })), panelRanges: Object.fromEntries(workspace.panels.map((panel) => [panel.id, defaultRange(panel.timeframe)])), syncRange: false, planners: {}, benchmarks: {}, favoriteTemplateIds: [], recentSymbols: workspace.panels.map((panel) => panel.symbol).slice(0, 8) };
 }
-export function createDefaultTechnicalWorkspaceV4(symbol: string) { const workspace = fromV3(createDefaultTechnicalWorkspaceV3(symbol)); return { ...workspace, features: { ...workspace.features, marketStructure: true } }; }
+export function createDefaultTechnicalWorkspaceV4(symbol: string) { const workspace = fromV3(createDefaultTechnicalWorkspaceV3(symbol)); return { ...workspace, features: { ...workspace.features, marketStructure: true, autoSupportResistance: true } }; }
 
 function sanitizeRange(value: unknown): TechnicalPanelRangeState {
   if (!value || typeof value !== "object") return defaultRange();

@@ -19,9 +19,11 @@ export const MAX_CUSTOM_TECHNICAL_TEMPLATES = 20;
 export const MAX_TECHNICAL_DRAWINGS_PER_DATASET = 100;
 
 export const DEFAULT_TECHNICAL_INDICATORS: TechnicalIndicatorConfig[] = [
-  { id: "volume", kind: "VOLUME", color: "#5267e8", enabled: true },
-  { id: "ema-20", kind: "EMA", period: 20, color: "#20a4a8", enabled: true },
-  { id: "ema-50", kind: "EMA", period: 50, color: "#f4a525", enabled: true },
+  { id: "ema-50", kind: "EMA", period: 50, color: "#2dd4bf", enabled: true },
+  { id: "ema-200", kind: "EMA", period: 200, color: "#f59e0b", enabled: true },
+  { id: "ssma-200", kind: "SMMA", period: 200, color: "#a78bfa", enabled: true },
+  { id: "rsi-14", kind: "RSI", period: 14, color: "#a78bfa", enabled: true },
+  { id: "volume", kind: "VOLUME", color: "#5267e8", enabled: false },
 ];
 
 const INDICATOR_KINDS: TechnicalIndicatorKind[] = ["SMA", "SMMA", "EMA", "BOLLINGER", "RSI", "MACD", "ATR", "VWAP", "VOLUME", "SUPERTREND", "ADX", "DONCHIAN", "ATR_STOP"];

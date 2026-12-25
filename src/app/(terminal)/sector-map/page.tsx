@@ -85,7 +85,9 @@ export default async function SectorMapPage() {
                 )}
               >
                 Signal <ArrowUpRight size={14} />
-              </Link>
+              </Link>{" "}
+              <Link className="table-action mt-3" href={instrumentHref(symbol, quote.exchange, quote.quoteType).replace(/\/overview$/, "/seasonality")}>Seasonality <ArrowUpRight size={14} /></Link>{" "}
+              <Link className="table-action mt-3" href={instrumentHref(symbol, quote.exchange, quote.quoteType).replace(/\/overview$/, "/technical")}>Technical <ArrowUpRight size={14} /></Link>
             </article>
           );
         })}
@@ -98,7 +100,7 @@ export default async function SectorMapPage() {
       ) : null}
       {result ? (
         <p className="muted">
-          Provider: {result.meta.provider} · fetched {result.meta.fetchedAt} ·
+          Provider: {result.meta.provider} · fetched {result.meta.fetchedAt} · quotations may be delayed ·
           full ranking in{" "}
           <Link className="table-action" href="/rankings?group=sectors">
             Rankings

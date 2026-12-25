@@ -14,7 +14,7 @@ export const KAIRO_LIMITS = {
 
 export function assertKairoAiEnabled() {
   if (!getServerEnvironment().ENABLE_KAIRO_AI) {
-    throw new AppError("NOT_CONFIGURED", "Kairo AI sarà disponibile prossimamente", 503);
+    throw new AppError("NOT_CONFIGURED", "Friday AI sarà disponibile prossimamente", 503);
   }
 }
 
@@ -22,7 +22,7 @@ export function getKairoConfig() {
   const environment = getServerEnvironment();
   assertKairoAiEnabled();
   if (!environment.OPENAI_API_KEY) {
-    throw new AppError("NOT_CONFIGURED", "Ask Kairo non è ancora configurato", 503);
+    throw new AppError("NOT_CONFIGURED", "Ask Friday non è ancora configurato", 503);
   }
   if (!environment.OPENAI_MODEL) {
     throw new AppError("NOT_CONFIGURED", "OPENAI_MODEL non è configurato", 503);

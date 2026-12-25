@@ -193,3 +193,32 @@ body {
   .technical-workspace .technical-sidebar { grid-template-columns: 1fr; }
   .technical-chart-stage, .technical-empty { height: 460px; min-height: 460px; }
 }
+
+/* Friday Terminal chart — reference layout */
+.friday-chart-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 16px;border:1px solid rgb(56 130 246/.35);border-radius:16px;background:linear-gradient(135deg,rgb(8 25 55/.92),rgb(4 12 32/.94));box-shadow:0 0 32px rgb(37 99 235/.18),inset 0 1px 0 rgb(147 197 253/.18);color:#eaf2ff}
+.friday-chart-brand{display:flex;align-items:center;gap:10px}.friday-chart-brand img{width:44px;height:44px;object-fit:contain;border-radius:50%}
+.friday-chart-brand div{display:grid}.friday-chart-brand strong{font-size:19px}.friday-chart-brand span{font-size:8px;letter-spacing:.28em;color:#93b4dd}
+.friday-chart-symbol{display:grid;padding-left:16px;border-left:1px solid rgb(147 197 253/.25)}.friday-chart-symbol strong{font-size:24px}.friday-chart-symbol span{font-size:10px;color:#93b4dd}
+.friday-chart-price{display:flex;align-items:baseline;gap:10px}.friday-chart-price strong{font-size:28px}.friday-chart-price .down,.friday-chart-rail .down{color:#fb7185}.friday-chart-price .up,.friday-chart-rail .up{color:#2dd4bf}
+.friday-chart-ranges{display:flex;gap:2px;padding:3px;border:1px solid rgb(147 197 253/.25);border-radius:9px;background:rgb(15 35 70/.7)}
+.friday-chart-ranges button{padding:6px 9px;border-radius:6px;color:#a9bede;font-size:11px;font-weight:700}.friday-chart-ranges button.active{background:#2563eb;color:#fff}
+.friday-chart-session{display:grid;font-size:11px;font-weight:700}.friday-chart-session i{width:8px;height:8px;border-radius:50%;background:#2dd4bf}.friday-chart-session span{color:#93b4dd;font-weight:500}
+.friday-view-button{padding:8px 12px;border:1px solid rgb(45 212 191/.5);border-radius:9px;color:#5eead4;font-weight:800}
+.friday-chart-legend{display:flex;gap:22px;flex-wrap:wrap;align-items:center;padding:8px 14px;border:1px solid rgb(56 130 246/.25);border-radius:12px;background:rgb(6 18 42/.88);color:#c7d8f2;font-size:12px}
+.friday-chart-legend span{display:inline-flex;gap:7px;align-items:center}.friday-chart-legend i{width:18px;height:3px;border-radius:99px}.friday-chart-source{margin-left:auto;color:#7d97bd;font-size:10px}
+.technical-layout-v2{grid-template-columns:minmax(0,1fr) 300px}
+.technical-layout-v2>.technical-sidebar{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.friday-chart-rail{display:grid;align-content:start;gap:12px}
+.friday-chart-rail section{padding:16px;border:1px solid rgb(56 130 246/.3);border-radius:16px;background:linear-gradient(160deg,rgb(10 28 60/.92),rgb(5 14 36/.94));color:#eaf2ff;box-shadow:inset 0 1px 0 rgb(147 197 253/.14)}
+.friday-chart-rail h2{margin:0 0 12px;font-size:14px;font-weight:600}
+.friday-chart-rail dl{display:grid;gap:10px;margin:0}.friday-chart-rail dl div{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.friday-chart-rail dt{color:#a9bede;display:inline-flex;gap:8px;align-items:center}.friday-chart-rail dt i{width:9px;height:9px;border-radius:50%}
+.friday-chart-rail dd{margin:0;font-variant-numeric:tabular-nums;font-weight:650}
+.friday-chart-rail section>button{margin-top:12px;padding:7px 10px;border:1px solid rgb(45 212 191/.5);border-radius:8px;color:#5eead4;font-weight:700}
+.friday-rsi-card strong{display:block;font-size:36px}.friday-rsi-card>span{display:inline-block;margin:6px 0 14px;padding:5px 10px;border:1px solid rgb(167 139 250/.55);border-radius:8px;color:#c4b5fd;font-size:11px}
+.friday-rsi-scale{position:relative;height:5px;border-radius:99px;background:linear-gradient(90deg,#2dd4bf,#f59e0b,#fb7185)}
+.friday-rsi-scale i{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
+.friday-rsi-card small{display:block;margin-top:8px;color:#7d97bd}
+.technical-chart-card{border-color:rgb(56 130 246/.3)!important;border-radius:16px;background:rgb(5 14 36/.94)!important}
+@media(max-width:1100px){.technical-layout-v2{grid-template-columns:1fr}.friday-chart-rail{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+@media(max-width:640px){.friday-chart-hero{gap:10px}.friday-chart-price strong{font-size:22px}.friday-chart-source{margin-left:0}}

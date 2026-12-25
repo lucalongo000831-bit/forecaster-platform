@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./tv-theme.css";
 @import "./optimus-glass.css";
+@import "./glass-themes.css";
 
 .v5-chart-controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px; border:1px solid var(--border); border-radius:14px; background:white; font-size:12px; }
 .v5-chart-controls label { display:flex; gap:7px; align-items:center; }
@@ -275,7 +276,7 @@ kbd { display: inline-flex; align-items: center; gap: 2px; padding: 4px 7px; bor
 .live-indicator { display: flex; align-items: center; gap: 6px; color: #75859b; }
 .live-indicator i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .quote-value { margin-top: 12px; font-size: 38px; line-height: 1; letter-spacing: -.04em; font-weight: 760; }
-.quote-change { display: flex; align-items: center; gap: 9px; margin-top: 8px; color: #9de7cd; }
+.quote-change { display: flex; align-items: center; gap: 9px; margin-top: 8px; }
 .quote-change span { color: #6f8199; font-size: 11px; }
 .quote-stats { display: grid; grid-template-columns: 1fr .6fr; gap: 12px; margin-top: 20px; padding-top: 15px; border-top: 1px solid rgb(255 255 255 / 8%); }
 .quote-stats span { display: grid; gap: 4px; }
@@ -722,3 +723,146 @@ input::placeholder,textarea::placeholder{color:#5f7cab}
 .technical-v4-command header button,.technical-v4-command footer{background:#0a1a3d;color:var(--muted)}
 .technical-v4-segment button.active{background:#16407c;color:#e8f1ff}
 .technical-custom-range{background:linear-gradient(160deg,rgb(13 30 68/.92),rgb(6 15 38/.94));border-color:var(--border);color:var(--ink)}
+/* Friday search router + contrast */
+.result-row.active{background:rgb(37 99 235/.22);outline:1px solid rgb(56 189 248/.45);outline-offset:-1px}
+.result-meta{min-width:0;flex:1}.result-meta a{color:#fff}.result-meta small{display:block;color:#9db4d8;font-size:11px;margin-top:2px}
+.result-modules{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:300px}
+.result-modules a{display:inline-flex;align-items:center;gap:2px;padding:5px 8px;border:1px solid rgb(56 189 248/.35);border-radius:999px;background:#0a1a3d;color:#bfe9ff;font-size:11px;font-weight:750}
+.result-modules a:hover,.result-modules a:focus-visible{background:#16407c;color:#fff}
+.table-modules{justify-content:flex-start;max-width:360px}
+.search-clear{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--border);border-radius:999px;background:#0a1a3d;color:#dbeafe}
+.module-badge{background:#12325f;color:#bfe9ff;border:1px solid rgb(56 189 248/.35)}
+.discover-panel{background:linear-gradient(160deg,rgb(13 30 68/.92),rgb(6 15 38/.94));border-color:var(--border);color:var(--ink)}
+.discover-input,.discover-filter{background:#071633;border-color:var(--border);color:var(--ink)}
+.discover-input input{color:#fff}.discover-filter select{color:#fff}
+@media(max-width:700px){.result-row{align-items:flex-start;flex-wrap:wrap}.result-modules{justify-content:flex-start;max-width:none;width:100%;padding-left:52px}}
+
+/* Remaining light surfaces (Global Risk, brief editor, pattern, Technical
+   panels): theme-aware dark Glass, no white cards / dark-on-dark text. */
+.gr-toolbar,.gr-regime-grid article,.gr-component-card,.gr-table-section,.gr-trigger-section,.gr-history-section,.gr-sources,.gr-cross-grid article,.gr-driver-grid>article,.gr-editorial,.gbe-preview,.gbe-version-view,.pattern-controls,.technical-mtf-matrix,.technical-session-summary,.technical-levels-summary article,.technical-levels-summary>p{background:linear-gradient(160deg,rgb(var(--gt-surface)/42%),rgb(var(--gt-deep)/58%));border-color:var(--glass-line);color:var(--ink)}
+.gr-component-card>footer,.gr-editorial>footer,.gbe-preview footer{background:rgb(var(--gt-deep)/55%);color:var(--muted)}
+.gr-table-wrap th{background:rgb(var(--gt-deep)/80%);color:var(--ink-2)}
+.gr-table-wrap th,.gr-table-wrap td,.gr-accordion details,.gbe-preview>article,.gbe-preview>div article,.ci-table th,.ci-table td,.ci-sources>div,.ci-horizons>div{border-color:var(--glass-line)}
+.gr-cross-grid article>div span,.gr-driver-list li,.gr-editorial-meta>span:not(.risk-pill),.gbe-workflow span,.technical-v4-segment{background:rgb(var(--gt-glow)/14%);color:var(--ink-2)}
+.gbe-workflow span.active{background:rgb(var(--gt-glow)/55%);color:#fff}
+.gr-editorial-summary p,.gr-accordion details p,.gr-component-card>p,.gbe-preview p{color:var(--ink-2)}
+.gr-metric-list span,.gr-cross-grid footer,.gr-driver-grid footer,.gbe-page label,.gbe-version-view pre,.gr-table-wrap td small,.gr-metric-list small{color:var(--muted)}
+.gr-editorial.empty h2{color:var(--ink)}
+.gr-component-bar{background:rgb(var(--gt-glow)/18%)}
+.technical-template-grid button,.technical-profile-list button{background:rgb(var(--gt-deep)/65%);border-color:var(--glass-line);color:var(--ink-2)}
+.technical-profile-actions button{background:rgb(var(--gt-glow)/20%);border-color:var(--glass-line);color:var(--ink)}
+.technical-drawing-list div.selected{background:rgb(var(--gt-glow)/22%)}
+.gbe-row-actions button{background:rgb(var(--gt-deep)/65%);border-color:var(--glass-line);color:var(--ink-2)}
+
+/* Remaining white inputs/cards/palette: dark Glass so light ink stays legible. */
+.technical-summary article,.technical-custom-range,.technical-disclosure{background:linear-gradient(160deg,rgb(var(--gt-surface)/42%),rgb(var(--gt-deep)/58%));border-color:var(--glass-line);color:var(--ink)}
+.technical-disclosure>span,.technical-disclosure button{color:var(--ink-2)}
+.technical-custom-range input,.technical-v4-field-grid input,.technical-indicator-builder select,.technical-indicator-builder input,.technical-compare input,.technical-study-period,.technical-profile-fields select,.technical-profile-fields input,.technical-alert-value,.settings-fields input,.modal-input,.auth-form label>input,.password-field{background:rgb(var(--gt-deep)/65%);border-color:var(--glass-line);color:var(--ink)}
+.technical-study-list>div{border-color:var(--glass-line)}
+.technical-workspace:fullscreen{background:rgb(var(--gt-deep))}
+.technical-v4-command{background:linear-gradient(160deg,rgb(var(--gt-surface)/88%),rgb(var(--gt-deep)/94%));border-color:var(--glass-line);color:var(--ink)}
+.technical-v4-command>button{background:transparent;color:var(--ink)}
+.technical-v4-command>button:hover,.technical-v4-command>button:focus-visible{background:rgb(var(--gt-glow)/18%)}
+.technical-v4-command header button{background:rgb(var(--gt-glow)/16%);border-color:var(--glass-line);color:var(--ink-2)}
+.technical-v4-command footer{background:rgb(var(--gt-deep)/60%);color:var(--muted)}
+.ci-table th{background:rgb(var(--gt-deep)/80%);color:var(--ink-2)}
+
+/* Pale selected/warning surfaces: dark theme-aware tints, light ink legible. */
+.calendar-cell.selected{background:rgb(var(--gt-glow)/32%)!important;box-shadow:inset 0 0 0 2px var(--gt-accent);color:var(--ink)}
+.calendar-cell.selected small{color:var(--ink-2)}
+.ci-confidence{background:rgb(var(--gt-glow)/20%);color:var(--ink-2)}
+.technical-indicator-error,.technical-control-message{background:rgb(190 24 60/.18);color:#fda4af;border-color:rgb(253 164 175/.35)}
+.technical-profile-unavailable{background:rgb(var(--gt-deep)/88%);color:var(--muted);border-color:var(--glass-line)}
+.gr-divergence{background:rgb(217 164 65/.14);color:#fcd34d;border-color:rgb(252 211 77/.4)}
+.event-icon{background:rgb(217 164 65/.18);color:#fcd34d}
+.event-strip button{color:#fcd34d}
+
+/* Pale badges/tags + dark CI text: globals loads after the Glass imports,
+   so these need re-asserting here as dark theme-aware tints, light ink. */
+.badge-buy,.ci-high,.ci-very_high,.ci-orientation.long{background:rgb(8 153 129/.2);color:#2ee6b8}
+.badge-sell,.ci-orientation.short{background:rgb(242 54 69/.18);color:#ff8fa0}
+.badge-hold,.ci-low,.ci-very_low,.ci-orientation.neutral{background:rgb(217 155 49/.18);color:#f5c66b}
+.result-tags b{background:rgb(var(--gt-glow)/26%);color:#cfe4ff}
+.result-tags b:first-child{background:rgb(217 155 49/.2);color:#f5c66b}
+.result-tags b:last-child{background:rgb(8 153 129/.2);color:#2ee6b8}
+.favorite-button.active{background:rgb(var(--gt-glow)/34%)!important;color:#fff!important;border-color:var(--glass-line)!important}
+.metric-icon{background:rgb(8 153 129/.2);color:#2ee6b8}
+.metric-card.violet .metric-icon{background:rgb(124 135 255/.24);color:#c7ccff}
+.metric-card.amber .metric-icon{background:rgb(217 155 49/.2);color:#f5c66b}
+.ci-progress{background:rgb(var(--gt-glow)/18%)}
+.ci-list li,.ci-checks span{color:var(--ink-2)}
+.ci-checks .pass{color:#2ee6b8}.ci-checks .warn,.ci-checks .fail{color:#f5c66b}
+.ci-category-grid span,.ci-seasonality span,.ci-calendar span{color:#9db8ff}
+.ci-risk-grid span{color:#f5c66b}
+.ci-calendar>div.risk{background:rgb(217 164 65/.14)!important;border-color:rgb(252 211 77/.4)!important}
+.icon-button:hover,.technical-toolbar button:hover,.technical-drawing-toolbar button:hover,.technical-template-grid button:hover{background:rgb(var(--gt-glow)/20%);color:var(--ink);border-color:var(--glass-line)}
+
+/* Auth shell + pale chips/warnings: globals loads after the Glass imports,
+   so re-assert dark theme-aware surfaces here (auth was white behind card). */
+.auth-shell{background:transparent}
+.ci-section-icon{background:rgb(8 153 129/.2);color:#2ee6b8}
+.result-symbol,.watchlist-symbol,.table-symbol{background:rgb(var(--gt-glow)/26%);color:#cfe4ff}
+.technical-drawing-status,.technical-inline-warning{background:rgb(217 164 65/.16);color:#fcd34d;border-color:rgb(252 211 77/.4)}
+.technical-inline-warning button{color:#fcd34d}
+
+/* Residual pale surfaces (gr, gbe, levels): globals loads after Glass imports,
+   so re-assert dark theme-aware surfaces with light ink here. */
+.gr-driver-grid>article,.gr-editorial>footer,.gr-component-card>footer,.technical-levels-summary>p{background:rgb(var(--gt-deep)/60%);border-color:var(--glass-line);color:var(--ink-2)}
+.gr-cross-grid article>div span,.gr-editorial-meta>span:not(.risk-pill){background:rgb(var(--gt-glow)/18%);color:#cfe4ff;border-color:var(--glass-line)}
+.gbe-page input,.gbe-page select,.gbe-page textarea{background:rgb(var(--gt-deep)/65%);border-color:var(--glass-line);color:var(--ink);color-scheme:dark}
+
+/* Dark-on-dark KPI ink + pale Tailwind -50 tints: dark theme-aware surfaces. */
+.text-black{color:var(--ink)!important}
+.text-\[var\(--navy\)\]{color:var(--ink)!important}
+.bg-\[var\(--accent\)\]{color:var(--navy)!important}
+.bg-emerald-50,.bg-green-50{background:rgb(8 153 129/.14)!important}
+.bg-rose-50{background:rgb(242 54 69/.14)!important}
+.bg-amber-50,.bg-orange-50{background:rgb(217 155 49/.14)!important}
+.bg-blue-50{background:rgb(var(--gt-glow)/16%)!important}
+.border-emerald-200{border-color:rgb(45 212 191/.35)!important}
+.border-rose-200{border-color:rgb(251 113 133/.35)!important}
+.border-amber-200{border-color:rgb(251 191 36/.35)!important}
+
+/* Residual pale -100/-200 tints + dark -700/-800/-900 ink on dark Glass. */
+.bg-emerald-100{background:rgb(8 153 129/.22)!important}
+.bg-amber-100{background:rgb(217 155 49/.22)!important}
+.bg-rose-100{background:rgb(242 54 69/.2)!important}
+.bg-blue-100{background:rgb(var(--gt-glow)/26%)!important}
+.bg-green-200{background:rgb(8 153 129/.3)!important}
+.hover\:bg-emerald-100:hover{background:rgb(8 153 129/.3)!important}
+.text-emerald-800{color:#2ee6b8!important}
+.text-amber-700,.text-amber-800,.text-amber-900{color:#f5c66b!important}
+.text-rose-800,.text-red-700{color:#ff8fa0!important}
+
+/* Switch knobs: .bg-white override turned them navy on the dark track,
+   near-invisible. Restore light knob; also residual dark-red ink/pale border. */
+span.bg-white.rounded-full.h-5,span.bg-white.rounded-full.size-4{background:#e8f1ff!important}
+.text-\[\#b82f47\]{color:#ff8fa0!important}
+.border-\[\#cad3e1\]{border-color:var(--glass-line)!important}
+
+/* Keyboard focus: global rule covered only button/a/input/select, leaving
+   textarea, <summary> disclosures and tabindex rows without a visible ring. */
+textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid rgb(124 135 255 / 48%); outline-offset: 3px; }
+
+/* Final contrast guard (23 Dec checklist): no pale surface may carry pale
+   ink anywhere, including dialogs, tooltips, skeletons and chart cards.
+   Semantic dots/knobs/logo chips keep their colour by design. */
+.bg-gray-50,.bg-gray-100,.bg-zinc-50,.bg-zinc-100,.bg-neutral-50,.bg-neutral-100,
+.bg-stone-50,.bg-stone-100,.bg-sky-50,.bg-sky-100,.bg-cyan-50,.bg-cyan-100,
+.bg-teal-50,.bg-teal-100,.bg-lime-50,.bg-lime-100,.bg-yellow-50,.bg-yellow-100,
+.bg-orange-50,.bg-orange-100,.bg-red-50,.bg-red-100,.bg-pink-50,.bg-pink-100,
+.bg-fuchsia-50,.bg-fuchsia-100,.bg-purple-50,.bg-purple-100,.bg-violet-50,.bg-violet-100{
+  background:rgb(var(--gt-deep)/62%)!important;color:var(--ink)!important;border-color:var(--glass-line)!important}
+.text-slate-900,.text-slate-800,.text-gray-900,.text-gray-800,.text-zinc-900,
+.text-neutral-900,.text-stone-900,.text-blue-900,.text-indigo-900{color:var(--ink)!important}
+.text-slate-700,.text-slate-600,.text-slate-500,.text-gray-700,.text-gray-600,
+.text-gray-500{color:var(--ink-2)!important}
+.border-slate-100,.border-slate-200,.border-gray-100,.border-gray-200,
+.border-zinc-200,.border-neutral-200{border-color:var(--glass-line)!important}
+.hover\:bg-slate-50:hover,.hover\:bg-slate-100:hover,.hover\:bg-gray-50:hover,
+.hover\:bg-gray-100:hover{background:rgb(var(--gt-glow)/30%)!important;color:#fff!important}
+[role="dialog"],[role="tooltip"],.modal-card,.popover,.dropdown-menu{
+  background:linear-gradient(160deg,rgb(var(--gt-surface)/88%),rgb(var(--gt-deep)/94%))!important;
+  color:var(--ink)!important;border-color:var(--glass-line)!important}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+::placeholder{color:#8fa8cc!important;opacity:1}

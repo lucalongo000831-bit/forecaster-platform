@@ -4,6 +4,7 @@ import { structuredLog } from "@/lib/server/logger";
 import { getServerEnvironment } from "@/schemas/env";
 import { normalizeSearchQuery, normalizeSymbol } from "@/services/yahoo/symbol-resolver";
 import { providerCached } from "./cache";
+import { isProviderLicensedForUse, licensedOnly } from "./licensing";
 import { ProviderError } from "./errors";
 import { providerResult } from "./metadata";
 import { recordProviderDataTimestamp } from "./health";
@@ -21,6 +22,7 @@ import { AlphaVantageMacroAdapter } from "./macro/alpha-vantage-adapter";
 import { FmpMarketDataAdapter } from "./market-data/fmp-adapter";
 import { MassiveMarketDataAdapter } from "./market-data/massive-adapter";
 import { YahooMarketDataAdapter } from "./market-data/yahoo-adapter";
+import { TwelveDataMarketDataAdapter } from "./market-data/twelvedata-adapter";
 import { EodhdMarketDataAdapter } from "./market-data/eodhd-adapter";
 import { finnhubCompanyAdapter } from "./finnhub/company-adapter";
 import { yahooFinanceClient } from "@/services/yahoo/yahoo-finance-client";
@@ -46,7 +48,8 @@ const marketAdapters = {
   yahoo: new YahooMarketDataAdapter(),
   fmp: new FmpMarketDataAdapter(),
   eodhd: new EodhdMarketDataAdapter(),
-} satisfies Record<"massive" | "yahoo" | "fmp" | "eodhd", MarketDataProvider>;
+  twelvedata: new TwelveDataMarketDataAdapter(),
+} satisfies Record<"massive" | "yahoo" | "fmp" | "eodhd" | "twelvedata", MarketDataProvider>;
 const fundamentalAdapters = { fmp: new FmpFundamentalsAdapter(), eodhd: new EodhdFundamentalsAdapter(), "sec-edgar": new SecEdgarFundamentalsAdapter(), yahoo: new YahooFundamentalsAdapter() } satisfies Record<"fmp" | "eodhd" | "sec-edgar" | "yahoo", FundamentalsProvider>;
 const newsAdapters = { "alpha-vantage": new AlphaVantageNewsAdapter(), fmp: new FmpNewsAdapter(), yahoo: new YahooNewsAdapter() } satisfies Record<"alpha-vantage" | "fmp" | "yahoo", NewsProvider>;
 const politicalAdapters = { fmp: new FmpPoliticalAdapter(), bargo: new BargoCongressAdapter() } satisfies Record<"fmp" | "bargo", PoliticalProvider>;
@@ -54,6 +57,17 @@ const macroAdapters = { fmp: new FmpMacroAdapter(), "alpha-vantage": new AlphaVa
 const capabilityBlocks = new Map<string, number>();
 
 function unique<T>(values: T[]) { return [...new Set(values)]; }
+
+/** Merge quote batches from successive providers: the first provider to
+ * return a symbol wins (its price/source/asOf stay untouched), later
+ * providers only fill symbols still missing. Output follows request order
+ * and never invents a quote for a symbol nobody returned. */
+export function mergeQuoteBatches<T extends { symbol: string }>(requested: string[], batches: T[][]): { quotes: T[]; missing: string[] } {
+  const bySymbol = new Map<string, T>();
+  for (const batch of batches) for (const quote of batch) if (!bySymbol.has(quote.symbol)) bySymbol.set(quote.symbol, quote);
+  const quotes = requested.flatMap((symbol) => bySymbol.has(symbol) ? [bySymbol.get(symbol)!] : []);
+  return { quotes, missing: requested.filter((symbol) => !bySymbol.has(symbol)) };
+}
 
 export function historicalCoverageYears(points: MarketChartPoint[]) {
   if (points.length < 2) return 0;
@@ -78,7 +92,7 @@ async function firstAvailable<T>(operation: string, symbol: string | undefined, 
   const errors: ProviderError[] = [];
   for (let index = 0; index < candidates.length; index += 1) {
     const candidate = candidates[index];
-    if (!candidate.configured || !candidate.supported) continue;
+    if (!candidate.configured || !candidate.supported || !isProviderLicensedForUse(candidate.name)) continue;
     const capabilityKey = `${candidate.name}:${operation}`;
     if ((capabilityBlocks.get(capabilityKey) ?? 0) > Date.now()) continue;
     try {
@@ -104,21 +118,21 @@ export class FinancialProviderRouter {
   private historyWindows = new Map<string, { bounds: { from: string; to: string }; expires: number; result: Promise<ProviderResult<import("@/types").MarketChartDto>> }>();
   private marketOrder(): MarketDataProvider[] {
     const env = getServerEnvironment();
-    return unique([env.MARKET_DATA_PRIMARY_PROVIDER, env.MARKET_DATA_FALLBACK_PROVIDER, "yahoo", "fmp", "eodhd"] as const).map((name) => marketAdapters[name]);
+    return licensedOnly(unique([env.MARKET_DATA_PRIMARY_PROVIDER, env.MARKET_DATA_FALLBACK_PROVIDER, "twelvedata", "yahoo", "fmp", "eodhd"] as const).map((name) => marketAdapters[name]));
   }
   private fundamentalOrder(): FundamentalsProvider[] {
     const env = getServerEnvironment();
-    return unique([env.FUNDAMENTALS_PRIMARY_PROVIDER, "fmp", "eodhd", "sec-edgar", "yahoo"] as const).map((name) => fundamentalAdapters[name]);
+    return licensedOnly(unique([env.FUNDAMENTALS_PRIMARY_PROVIDER, "fmp", "eodhd", "sec-edgar", "yahoo"] as const).map((name) => fundamentalAdapters[name]));
   }
   private newsOrder(): NewsProvider[] {
     const env = getServerEnvironment();
-    return unique([env.NEWS_PRIMARY_PROVIDER, "alpha-vantage", "fmp", "yahoo"] as const).map((name) => newsAdapters[name]);
+    return licensedOnly(unique([env.NEWS_PRIMARY_PROVIDER, "alpha-vantage", "fmp", "yahoo"] as const).map((name) => newsAdapters[name]));
   }
 
   search(queryInput: string) {
     const query = normalizeSearchQuery(queryInput);
     const fixture = deterministicE2EProvider(); if (fixture) return fixture.search(query);
-    const order = [marketAdapters.fmp, marketAdapters.eodhd, marketAdapters.massive, marketAdapters.yahoo];
+    const order = licensedOnly([marketAdapters.fmp, marketAdapters.eodhd, marketAdapters.massive, marketAdapters.yahoo]);
     return providerCached(`search:${query.toLowerCase()}`, { freshSeconds: 300, staleSeconds: 1_800 }, () => firstAvailable("search", undefined, order.map((adapter) => ({ name: adapter.name, configured: adapter.isConfigured(), supported: true, task: () => adapter.searchInstruments(query) }))))
       .then((result) => ({ ...result, data: result.data.map(canonicalizeSearchInstrument) }));
   }
@@ -133,13 +147,37 @@ export class FinancialProviderRouter {
   quotes(symbolInputs: string[]) {
     const symbols = unique(symbolInputs.map(normalizeSymbol)).slice(0, 50);
     const fixture = deterministicE2EProvider(); if (fixture) return fixture.quotes(symbols);
-    const order = unique([marketAdapters.yahoo, ...this.marketOrder()]);
-    return providerCached(`quotes:${symbols.join(",")}`, { freshSeconds: 15, staleSeconds: 60 }, () => firstAvailable("quotes", undefined, order.map((adapter) => ({
-      name: adapter.name,
-      configured: adapter.isConfigured(),
-      supported: symbols.every((symbol) => adapter.supportsSymbol(symbol)),
-      task: () => adapter.getQuotes(symbols),
-    }))));
+    // Yahoo first for lists: one native batch keeps every row on the same
+    // source/delay. If it returns only part of the list, later providers
+    // fill just the missing symbols instead of rows silently disappearing;
+    // each quote keeps its own source/asOf label.
+    const order = licensedOnly(unique([marketAdapters.yahoo, ...this.marketOrder()]));
+    return providerCached(`quotes:${symbols.join(",")}`, { freshSeconds: 5, staleSeconds: 30 }, async () => {
+      const batches: Awaited<ReturnType<MarketDataProvider["getQuotes"]>>[] = [];
+      let missing = symbols;
+      for (const adapter of order) {
+        if (!missing.length) break;
+        const wanted = missing.filter((symbol) => adapter.supportsSymbol(symbol));
+        if (!adapter.isConfigured() || !wanted.length) continue;
+        if ((capabilityBlocks.get(`${adapter.name}:quotes`) ?? 0) > Date.now()) continue;
+        try {
+          const result = await adapter.getQuotes(wanted);
+          recordProviderDataTimestamp(result.meta.provider, result.meta.sourceTimestamp);
+          capabilityBlocks.delete(`${adapter.name}:quotes`);
+          batches.push(result);
+          missing = mergeQuoteBatches(symbols, batches.map((batch) => batch.data)).missing;
+        } catch (error) {
+          const normalized = error instanceof ProviderError ? error : new ProviderError(adapter.name, "UPSTREAM_UNAVAILABLE", "Provider non disponibile.", true, 502, { cause: error });
+          if (normalized.code === "UNAUTHORIZED" || normalized.code === "PLAN_RESTRICTED") capabilityBlocks.set(`${adapter.name}:quotes`, Date.now() + 60 * 60_000);
+          structuredLog("warn", "provider.router.fallback", { provider: adapter.name, operation: "quotes", code: normalized.code });
+        }
+      }
+      if (!batches.length) throw new ProviderError("yahoo", "NOT_CONFIGURED", "Nessun provider configurato per questa operazione.", false, 503);
+      const { quotes, missing: stillMissing } = mergeQuoteBatches(symbols, batches.map((batch) => batch.data));
+      const first = batches[0];
+      const sourceTimestamp = quotes.flatMap((quote) => quote.asOf ? [quote.asOf] : []).sort().at(-1) ?? first.meta.sourceTimestamp;
+      return { data: quotes, meta: { ...first.meta, sourceTimestamp, isFallback: batches.length > 1 || first.meta.isFallback, quality: stillMissing.length ? "partial" as const : "verified" as const } };
+    });
   }
 
   chart(symbolInput: string, range: ChartRange, interval?: string | null) {
@@ -147,14 +185,14 @@ export class FinancialProviderRouter {
     const fixture = deterministicE2EProvider(); if (fixture) return fixture.chart(symbol, range, interval);
     const order = this.marketOrder();
     const intraday = range === "1D" || range === "5D";
-    return providerCached(`chart:${symbol}:${range}:${interval ?? "auto"}`, { freshSeconds: intraday ? 10 : 900, staleSeconds: intraday ? 60 : 21_600 }, () => firstAvailable("chart", symbol, order.map((adapter) => ({ name: adapter.name, configured: adapter.isConfigured(), supported: adapter.supportsSymbol(symbol), task: () => adapter.getHistoricalBars(symbol, range, interval) }))));
+    return providerCached(`chart:${symbol}:${range}:${interval ?? "auto"}`, { freshSeconds: intraday ? 10 : 60, staleSeconds: intraday ? 60 : 900 }, () => firstAvailable("chart", symbol, order.map((adapter) => ({ name: adapter.name, configured: adapter.isConfigured(), supported: adapter.supportsSymbol(symbol), task: () => adapter.getHistoricalBars(symbol, range, interval) }))));
   }
 
   technicalChart(symbolInput: string, range: ChartRange, interval: string | null, preferredYears: number) {
     const symbol = normalizeSymbol(symbolInput);
     const fixture = deterministicE2EProvider(); if (fixture) return fixture.chart(symbol, range, interval);
     const order = this.marketOrder();
-    return providerCached(`technical-chart:v1:${symbol}:${range}:${interval ?? "auto"}:${preferredYears}`, { freshSeconds: 900, staleSeconds: 21_600 }, async () => {
+    return providerCached(`technical-chart:v1:${symbol}:${range}:${interval ?? "auto"}:${preferredYears}`, { freshSeconds: 60, staleSeconds: 900 }, async () => {
       let best: Awaited<ReturnType<MarketDataProvider["getHistoricalBars"]>> | null = null;
       let lastError: unknown = null;
       for (let index = 0; index < order.length; index += 1) {
@@ -193,7 +231,7 @@ export class FinancialProviderRouter {
     }
     const key = `${identity}:${bounds.from}:${bounds.to}`;
     const expires = Date.now() + 60_000;
-    const result = providerCached(`technical-history:v5-audited:${symbol}:${interval}:${bounds.from}:${bounds.to}:${allowHourlySource}`, { freshSeconds: 60, staleSeconds: 1800 }, async () => {
+    const result = providerCached(`technical-history:v5-audited:${symbol}:${interval}:${bounds.from}:${bounds.to}:${allowHourlySource}`, { freshSeconds: 30, staleSeconds: 120 }, async () => {
       let best: Awaited<ReturnType<MarketDataProvider["getHistoricalBars"]>> | null = null;
       let lastError: unknown;
       const order = this.marketOrder();
@@ -237,7 +275,7 @@ export class FinancialProviderRouter {
     const symbol = normalizeSymbol(symbolInput);
     const fixture = deterministicE2EProvider(); if (fixture) return fixture.chart(symbol, range, interval);
     const order = this.marketOrder();
-    return providerCached(`analytics-chart:${symbol}:${range}:${interval ?? "auto"}`, { freshSeconds: 3_600, staleSeconds: 86_400 }, () => firstAvailable("analytics-chart", symbol, order.map((adapter) => ({ name: adapter.name, configured: adapter.isConfigured(), supported: adapter.supportsSymbol(symbol), task: () => adapter.getHistoricalBars(symbol, range, interval) }))));
+    return providerCached(`analytics-chart:${symbol}:${range}:${interval ?? "auto"}`, { freshSeconds: 900, staleSeconds: 3_600 }, () => firstAvailable("analytics-chart", symbol, order.map((adapter) => ({ name: adapter.name, configured: adapter.isConfigured(), supported: adapter.supportsSymbol(symbol), task: () => adapter.getHistoricalBars(symbol, range, interval) }))));
   }
 
   seasonalityChart(symbolInput: string, preferredYears = 25) {

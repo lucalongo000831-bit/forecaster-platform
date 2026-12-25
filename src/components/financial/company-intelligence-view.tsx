@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, BookOpen, Building2, Calen
 import { formatCompactNumber, formatCurrency } from "@/lib";
 import type { CompanyConfidence, CompanyIntelligenceReport, PoliticalActivitySummary, ScoreDetail } from "@/types";
 import { CompanyReportActions } from "./company-report-actions";
+import { CompanySectionNav } from "./company-section-nav";
 
 const na = "DATO NON DISPONIBILE";
 const money = (value: number | null | undefined, currency: string) => value === null || value === undefined ? na : formatCurrency(value, currency);
@@ -25,7 +26,7 @@ export function CompanyIntelligenceView({ report, political = null }: { report: 
       <div className="ci-gauge" style={{ "--score": `${report.overallScore ?? 0}%` } as React.CSSProperties}><div><strong>{score(report.overallScore)}</strong><span>/100</span></div><small>{verdictLabel(report.assessment)}</small></div>
       <div className="ci-summary-side"><Metric label="Prezzo" value={money(report.currentPrice, report.currency)}/><Metric label="Fair value" value={money(valuation?.fairValue, report.currency)}/><Metric label="Margin of safety" value={percent(valuation?.marginOfSafety)}/><Metric label="Qualità dati" value={`${report.dataQuality.score.toFixed(0)}/100`} note={report.dataTimestamp ?? na}/></div>
     </section>
-    <div className="ci-toolbar"><nav>{nav.map(([id,label]) => <a href={`#${id}`} key={id}>{label}</a>)}</nav><CompanyReportActions symbol={report.symbol}/></div>
+    <div className="ci-toolbar"><CompanySectionNav items={nav as [string, string][]}/><CompanyReportActions symbol={report.symbol}/></div>
 
     <section className="ci-decision-grid">
       <div className="card p-6"><span className="small-label">Cosa può andare storto</span><h2 className="mt-2 text-xl font-bold">Downside prima dell’upside</h2><ul className="ci-list negative-list">{report.thesis.whyItMayFail.length ? report.thesis.whyItMayFail.slice(0, 5).map((item) => <li key={item}>{item}</li>) : <li>{na}</li>}</ul></div>

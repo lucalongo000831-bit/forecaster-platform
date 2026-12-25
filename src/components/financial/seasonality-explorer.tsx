@@ -348,7 +348,7 @@ export function SeasonalityExplorer({ symbol, initial }: { symbol: string; initi
     </section>
 
     <section className="seasonality-deferred-section" aria-labelledby="trade-stats-title">
-      <SectionHeading id="trade-stats-title" title="Trade stats" help="For every completed historical sample, Kairo enters at the first valid session on or after the start date and exits at the last valid session on or before the end date. SHORT reverses return and excursion direction."><CalendarDays className="text-[var(--violet)]"/></SectionHeading>
+      <SectionHeading id="trade-stats-title" title="Trade stats" help="For every completed historical sample, Friday enters at the first valid session on or after the start date and exits at the last valid session on or before the end date. SHORT reverses return and excursion direction."><CalendarDays className="text-[var(--violet)]"/></SectionHeading>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {statistics.map((item, index) => <button key={item.seriesId} disabled={item.status !== "AVAILABLE"} onClick={() => setSelectedStatsId(item.seriesId)} className={`soft-card p-5 text-left transition ${selectedStatsId === item.seriesId ? "ring-2 ring-[var(--accent)]" : "hover:-translate-y-0.5"}`} title={item.status === "AVAILABLE" ? `${item.observations} completed observations` : item.status}>
           <ProbabilityRing value={item.probability} label={`${side} · ${item.label}`} color={seasonalityColorFor(item.seriesId, index)}/>

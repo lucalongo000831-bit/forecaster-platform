@@ -67,6 +67,12 @@ export function KairoChatProvider({ children, enabled }: { children: React.React
   const contextValue = useMemo(() => ({ openKairo }), [openKairo]);
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }); }, [messages, status]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const newConversation = () => {
@@ -84,7 +90,7 @@ export function KairoChatProvider({ children, enabled }: { children: React.React
   };
 
   const sendMessage = async (messageInput?: string) => {
-    if (!enabled) { setOpen(true); setError("Optimus AI sarà disponibile prossimamente"); return; }
+    if (!enabled) { setOpen(true); setError("Friday AI sarà disponibile prossimamente"); return; }
     const message = (messageInput ?? draft).trim();
     if (!message || generating) return;
     setDraft(""); setLastMessage(message); setError(undefined); setGenerating(true); setStatus("Analyzing market data...");
@@ -100,7 +106,7 @@ export function KairoChatProvider({ children, enabled }: { children: React.React
       });
       if (!response.ok || !response.body) {
         const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
-        throw new Error(payload?.error?.message ?? "Ask Optimus non è disponibile");
+        throw new Error(payload?.error?.message ?? "Ask Friday non è disponibile");
       }
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
       while (true) {
@@ -132,23 +138,23 @@ export function KairoChatProvider({ children, enabled }: { children: React.React
   return <KairoContext.Provider value={contextValue}>
     {children}
     {open && <>
-      <button className="kairo-backdrop" aria-label="Close Ask Optimus" onClick={() => setOpen(false)}/>
-      <aside className="kairo-drawer" aria-label="Ask Optimus market intelligence" aria-modal="true" role="dialog">
+      <button className="kairo-backdrop" aria-label="Close Ask Friday" onClick={() => setOpen(false)}/>
+      <aside className="kairo-drawer" aria-label="Ask Friday market intelligence" aria-modal="true" role="dialog">
         <header className="kairo-header">
           <span className="kairo-avatar"><Bot size={20}/></span>
-          <span><strong>Ask Optimus</strong><small>{context.symbol ? `${context.symbol} · ${context.currentPage}` : "Market intelligence"}</small></span>
+          <span><strong>Ask Friday</strong><small>{context.symbol ? `${context.symbol} · ${context.currentPage}` : "Market intelligence"}</small></span>
           <button onClick={() => setShowHistory(!showHistory)} aria-label="Conversation history"><History size={18}/></button>
           <button onClick={newConversation} aria-label="New conversation"><Plus size={19}/></button>
           <button onClick={() => setOpen(false)} aria-label="Close"><X size={19}/></button>
         </header>
 
-        {!enabled ? <div className="kairo-messages"><div className="kairo-empty"><span><Bot size={24}/></span><h3>Optimus AI sarà disponibile prossimamente</h3><p>Il modulo è temporaneamente disabilitato. Tutte le funzioni finanziarie restano operative senza richieste OpenAI.</p></div></div> : showHistory ? <div className="kairo-history">
+        {!enabled ? <div className="kairo-messages"><div className="kairo-empty"><span><Bot size={24}/></span><h3>Friday AI sarà disponibile prossimamente</h3><p>Il modulo è temporaneamente disabilitato. Tutte le funzioni finanziarie restano operative senza richieste OpenAI.</p></div></div> : showHistory ? <div className="kairo-history">
           <div className="kairo-section-label">Recent conversations</div>
           {conversations.map((item) => <button key={item.id} onClick={() => void loadConversation(item.id)}><Clock3 size={15}/><span><strong>{item.title}</strong><small>{item.symbol ?? "Market"}</small></span></button>)}
           {!conversations.length && <p>No conversations yet.</p>}
         </div> : <div className="kairo-messages" ref={scrollRef}>
           {!messages.length && <div className="kairo-empty">
-            <span><MessageCircle size={24}/></span><h3>What should we analyze?</h3><p>Optimus combines verified market data, quantitative models and explicit sources.</p>
+            <span><MessageCircle size={24}/></span><h3>What should we analyze?</h3><p>Friday combines verified market data, quantitative models and explicit sources.</p>
             <div>{[context.symbol ? `Analizza ${context.symbol}` : "Daily Market Narrative", context.assetType === "crypto" ? "Qual è il rischio principale?" : "Qual è il fair value?", "Mostrami rischi e catalyst"].map((item) => <button key={item} onClick={() => void sendMessage(item)}>{item}</button>)}</div>
           </div>}
           {messages.map((message) => <article className={`kairo-message ${message.role}`} key={message.id}>
@@ -160,7 +166,7 @@ export function KairoChatProvider({ children, enabled }: { children: React.React
         </div>}
 
         <form className="kairo-composer" onSubmit={(event) => { event.preventDefault(); void sendMessage(); }}>
-          <textarea disabled={!enabled} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={enabled ? (context.symbol ? `Ask about ${context.symbol}…` : "Ask Optimus about a market…") : "Optimus AI sarà disponibile prossimamente"} maxLength={4000}/>
+          <textarea disabled={!enabled} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} placeholder={enabled ? (context.symbol ? `Ask about ${context.symbol}…` : "Ask Friday about a market…") : "Friday AI sarà disponibile prossimamente"} maxLength={4000}/>
           {generating ? <button type="button" aria-label="Stop generation" onClick={() => abortRef.current?.abort()}><Square size={17}/></button> : <button type="submit" aria-label="Send message" disabled={!draft.trim()}><Send size={18}/></button>}
           <small>{enabled ? "Data-backed analysis · not financial advice" : "AI disabled · financial workspace available"}</small>
         </form>

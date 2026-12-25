@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Anchor, AreaChart, ArrowRight, BarChart3, CandlestickChart, ChevronDown, Columns3, Eraser, Expand, GitFork, Grid2X2, LineChart, Maximize2, Minimize2, Minus, MousePointer2, MoveDiagonal, Percent, Plus, RotateCcw, Rows3, Ruler, Save, Slash, Square, Trash2, TrendingUp, Type } from "lucide-react";
 import type { MtfTechnicalLevel, PositionPlannerInput, RangedVolumeProfileResult, TechnicalChartResponse, TechnicalDrawing, TechnicalDrawingTool, TechnicalHistoricalRange, TechnicalLayout, TechnicalPanelRangeState, TechnicalPanelState, TechnicalRangeSelection, TechnicalTemplateV4, TechnicalTimeframe, TechnicalWorkspaceV4 } from "@/types";
-import { TECHNICAL_ALERT_CONDITIONS, TECHNICAL_ALERT_REGISTRY, TECHNICAL_DRAWING_REGISTRY, TECHNICAL_TIMEFRAMES, calculateAnchoredVolumeProfile, calculateCrossAssetContext, calculateFixedRangeVolumeProfile, calculateMarketStructure, calculateMtfStructure, calculateMtfTechnicalLevels, calculatePositionPlan, calculateSessionAnalytics, calculateTechnicalConfluenceV2, calculateTechnicalConfluenceV4, calculateTechnicalDivergences, calculateTechnicalLevels, calculateTechnicalStructureV4, calculateVolumeProfile, defaultTechnicalBenchmark, type TechnicalAlertConditionId } from "@/engines/technical";
+import { TECHNICAL_ALERT_CONDITIONS, TECHNICAL_ALERT_REGISTRY, TECHNICAL_DRAWING_REGISTRY, TECHNICAL_TIMEFRAMES, calculateAnchoredVolumeProfile, calculateCrossAssetContext, calculateFixedRangeVolumeProfile, calculateMarketStructure, calculateMtfStructure, calculateMtfTechnicalLevels, calculatePositionPlan, calculateSessionAnalytics, calculateTechnicalConfluenceV2, calculateTechnicalConfluenceV4, calculateTechnicalDivergences, calculateTechnicalLevels, calculateTechnicalStructureV4, calculateVolumeProfile, calculateIndicatorSeries, defaultTechnicalBenchmark, type TechnicalAlertConditionId } from "@/engines/technical";
 import { TechnicalTerminalChart } from "@/components/charts/technical/technical-terminal-chart";
 import { requestTechnicalHistory, retainTechnicalDatasets, technicalRequestKey } from "@/lib/technical-history-client";
+import { movingAverageOnVisibleHistory } from "@/engines/technical/studies-v5";
 import { IndicatorManagerV5 } from "./indicator-manager-v5";
 import { TechnicalProfileDateSelect } from "./technical-profile-date-select";
 import { DEFAULT_V5_PREFERENCES, parseTechnicalWorkspaceV5, technicalV5StorageKey, type V5Preferences } from "@/lib/technical-workspace-v5";
@@ -75,6 +76,12 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
   const [profileBins, setProfileBins] = useState(24);
   const [profileValueArea, setProfileValueArea] = useState(70);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const chartThemeMode = useSyncExternalStore<"dark" | "light">(
+    (notify) => { window.addEventListener("storage", notify); return () => window.removeEventListener("storage", notify); },
+    () => { try { return window.localStorage.getItem("friday-technical-theme") === "light" ? "light" : "dark"; } catch { return "dark"; } },
+    () => "dark",
+  );
+  const toggleChartTheme = () => { const next = chartThemeMode === "dark" ? "light" : "dark"; try { window.localStorage.setItem("friday-technical-theme", next); } catch {} window.dispatchEvent(new StorageEvent("storage", { key: "friday-technical-theme" })); };
   const handleCrosshairTime = useCallback((sourcePanelId: string, timestamp: string | null) => {
     if (!workspace.links.crosshair) return;
     setLinkedCrosshair((current) => current?.sourcePanelId === sourcePanelId && current.timestamp === timestamp ? current : { sourcePanelId, timestamp });
@@ -114,7 +121,7 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
   const activeDrawingKey = technicalDrawingKey(activePanel.symbol, displayedTimeframe);
   const activeDrawings = workspace.drawings[activeDrawingKey] ?? [];
   const activeProfileDefinitions = useMemo(() => workspace.profiles[activeDrawingKey] ?? [], [activeDrawingKey, workspace.profiles]);
-  const activeLevels = useMemo(() => activeDataset && workspace.features.autoSupportResistance ? calculateTechnicalLevels(activeDataset.data.bars) : [], [activeDataset, workspace.features.autoSupportResistance]);
+  const activeLevels = useMemo(() => activeDataset ? calculateTechnicalLevels(activeDataset.data.bars) : [], [activeDataset]);
   const activeProfile = useMemo(() => activeDataset ? calculateVolumeProfile(activeDataset.data.bars) : calculateVolumeProfile([]), [activeDataset]);
   const activeStructure = useMemo(() => activeDataset ? calculateMarketStructure(activeDataset.data.bars) : null, [activeDataset]);
   const activeDivergences = useMemo(() => activeDataset ? calculateTechnicalDivergences(activeDataset.data.bars) : null, [activeDataset]);
@@ -204,7 +211,8 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
   useEffect(() => {
     let active = true;
     if (preferencesReady) queueMicrotask(() => { if (active) void load(); });
-    return () => { active = false; cancelLoad(); };
+    const timer = setInterval(() => { if (active && preferencesReady && document.visibilityState === "visible") void load(true); }, 60_000);
+    return () => { active = false; clearInterval(timer); cancelLoad(); };
   }, [load, preferencesReady, cancelLoad]);
 
   const updateWorkspacePanel = useCallback((panelId: string, patch: Partial<TechnicalPanelState>) => {
@@ -320,15 +328,49 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
 
   const enableAllInOne = () => { changeLayout("four-grid"); setWorkspace((current) => ({ ...current, links: { crosshair: true, symbol: true, timeframe: true }, features: { autoSupportResistance: true, volumeProfile: true, confluence: true, marketStructure: true, mtfSupportResistance: true, divergences: true, sessionLevels: true, structureSummary: true, liquidity: true, fairValueGaps: true, displacement: true, positionPlanner: true, crossAsset: true, eventTimeline: true, showHistoricalFvg: true }, panels: current.panels.map((panel) => ({ ...panel, indicators: panel.indicators.map((indicator) => ({ ...indicator, enabled: true })) })) })); };
   const freshness = activeDataset?.meta.freshnessType ?? (activeDataset?.data.isDelayed ? "DELAYED" : "UNAVAILABLE");
+  const heroBars = activeDataset?.data.bars ?? [];
+  const heroLast = heroBars.at(-1); const heroPrev = heroBars.at(-2);
+  const heroQuote = activeDataset?.data.quote ?? null;
+  const heroPrice = heroQuote?.price ?? heroLast?.close ?? null;
+  const heroChange = heroQuote ? heroQuote.change : heroLast && heroPrev ? heroLast.close - heroPrev.close : null;
+  const heroChangePct = heroQuote ? heroQuote.changePercent : heroChange !== null && heroPrev ? heroChange / heroPrev.close * 100 : null;
+  const heroMa = (kind: "EMA" | "SMMA", period: number) => { if (!activeDataset) return null; const values = movingAverageOnVisibleHistory(activeDataset.data.calculationBars ?? heroBars, heroBars, { id: "hero", kind, period, color: "#fff", enabled: true }); return [...values].reverse().find((v) => v !== null) ?? null; };
+  const heroEma50 = heroMa("EMA", 50); const heroEma200 = heroMa("EMA", 200); const heroSsma200 = heroMa("SMMA", 200);
+  const heroRsi = heroBars.length ? [...calculateIndicatorSeries(activeDataset?.data.calculationBars ?? heroBars).rsi(14)].reverse().find((v) => v !== null) ?? null : null;
+  const heroRecent = heroBars.slice(-60);
+  const heroSupport = activeLevels.filter((l) => l.type === "SUPPORT" && (heroPrice === null || l.centerPrice < heroPrice)).sort((a, b) => b.centerPrice - a.centerPrice)[0]?.centerPrice
+    ?? (heroRecent.length ? Math.min(...heroRecent.map((b) => b.low)) : null);
+  const heroResistance = activeLevels.filter((l) => l.type === "RESISTANCE" && (heroPrice === null || l.centerPrice > heroPrice)).sort((a, b) => a.centerPrice - b.centerPrice)[0]?.centerPrice
+    ?? (heroRecent.length ? Math.max(...heroRecent.map((b) => b.high)) : null);
+  const fmt = (v: number | null | undefined, d = 2) => v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
+  const fmtPrice = (v: number | null) => { if (v === null || !Number.isFinite(v)) return "—"; const currency = activeDataset?.data.currency; try { return currency ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(v) : fmt(v); } catch { return `${currency ?? ""} ${fmt(v)}`.trim(); } };
+  const applyFridayView = () => { changeLayout("single"); updateWorkspacePanel(activePanel.id, { chartType: "candlestick", timeframe: "1D", indicators: [
+    { id: "ema-50", kind: "EMA", period: 50, color: "#2dd4bf", enabled: true },
+    { id: "ema-200", kind: "EMA", period: 200, color: "#f59e0b", enabled: true },
+    { id: "ssma-200", kind: "SMMA", period: 200, color: "#a78bfa", enabled: true },
+    { id: "rsi-14", kind: "RSI", period: 14, color: "#a78bfa", enabled: true },
+    { id: "volume", kind: "VOLUME", color: "#5267e8", enabled: false },
+  ] }); setWorkspace((c) => ({ ...c, features: { ...c.features, autoSupportResistance: true } })); updateRange("1Y"); };
   const drawingInstruction = drawingTool === "cursor" ? "Scroll to zoom · drag to explore" : `${TECHNICAL_DRAWING_REGISTRY.find((item) => item.id === drawingTool)?.description ?? "Select chart anchors"}`;
 
   return <div className="container-shell technical-workspace technical-workspace-v2 technical-workspace-v3 technical-workspace-v4" ref={shellRef} data-testid="technical-chart-workspace">
     {commandPaletteOpen && <div className="technical-v4-command-backdrop" role="presentation" onPointerDown={() => setCommandPaletteOpen(false)}><section className="technical-v4-command" role="dialog" aria-modal="true" aria-label="Technical command palette" onPointerDown={(event) => event.stopPropagation()}><header><div><span>COMMAND PALETTE</span><strong>Technical V4</strong></div><button onClick={() => setCommandPaletteOpen(false)}>Esc</button></header><button onClick={() => { updateRange("MAX"); setCommandPaletteOpen(false); }}>Load maximum history <kbd>MAX</kbd></button><button onClick={() => { setWorkspace((current) => ({ ...current, features: { ...current.features, positionPlanner: true } })); setCommandPaletteOpen(false); }}>Open position planner</button><button onClick={() => { setWorkspace((current) => ({ ...current, features: { ...current.features, liquidity: true, fairValueGaps: true, displacement: true } })); setCommandPaletteOpen(false); }}>Enable structure intelligence</button><button onClick={() => { setWorkspace((current) => ({ ...current, features: { ...current.features, crossAsset: true } })); setCommandPaletteOpen(false); }}>Enable cross-asset context</button><footer>⌘/Ctrl + Shift + K · 1 / 5 / D / W · R reset view · Esc pointer</footer></section></div>}
-    <header className="technical-page-heading">
-      <div><span className="page-kicker">Technical analysis / technical-v5.0.0 · Decision workspace</span><h1>Technical chart</h1><p>Verified candle history, continuous studies and execution research. Descriptive analysis, not investment advice.</p></div>
-      <div className="technical-source-card"><span className={`technical-freshness ${freshness.toLowerCase()}`}>{freshness}</span><strong>{activeDataset?.meta.provider ?? activeDataset?.data.source ?? "Provider pending"}</strong><small>{activeDataset?.data.asOf ? `Source timestamp ${new Date(activeDataset.data.asOf).toLocaleString()}` : "Timestamp unavailable"}</small><small>{activeDataset?.data.pricePolicy === "ADJUSTED_OHLC" ? "Corporate-action adjusted OHLC" : "Raw OHLC"}</small></div>
+    <header className="friday-chart-hero">
+      <div className="friday-chart-brand"><img src="/friday-terminal-logo.webp" alt="Friday Terminal" /><div><strong>Friday Terminal</strong><span>MARKET INTELLIGENCE</span></div></div>
+      <div className="friday-chart-symbol"><strong>{activePanel.symbol}</strong><span>{activeDataset?.data.exchange ?? "Exchange"} · {activeDataset?.data.currency ?? ""}</span></div>
+      <div className="friday-chart-price"><strong>{fmtPrice(heroPrice)}</strong><span className={heroChange !== null && heroChange < 0 ? "down" : "up"}>{heroChange === null ? freshness : `${heroChange < 0 ? "▼" : "▲"} ${fmt(heroChangePct)}% ${freshness.toLowerCase()}`}</span></div>
+      <nav className="friday-chart-ranges" aria-label="Chart range">{(["1D","5D","1M","3M","6M","1Y","MAX"] as const).map((r) => <button key={r} className={activeRange.range === r ? "active" : ""} onClick={() => updateRange(r)}>{r === "MAX" ? "ALL" : r}</button>)}</nav>
+      <nav className="friday-chart-ranges" aria-label="Chart interval">{(["1D","1W"] as const).map((t) => <button key={t} className={activePanel.timeframe === t ? "active" : ""} onClick={() => updateWorkspacePanel(activePanel.id, { timeframe: t })}>{t}</button>)}</nav>
+      <div className="friday-chart-session"><i />{activeDataset?.data.exchange ?? "Market"}<span>{activeDataset?.data.asOf ? new Date(activeDataset.data.asOf).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"}</span></div>
+      <button className="friday-view-button" onClick={applyFridayView}>Friday view</button>
     </header>
-
+    <div className="friday-chart-legend" aria-label="Moving average legend">
+      <span><i style={{ background: "#2dd4bf" }} />EMA 50 <b>{fmt(heroEma50)}</b></span>
+      <span><i style={{ background: "#f59e0b" }} />EMA 200 <b>{fmt(heroEma200)}</b></span>
+      <span><i style={{ background: "#a78bfa" }} />SSMA 200 <b>{fmt(heroSsma200)}</b></span>
+      <span>RSI (14) <b>{fmt(heroRsi)}</b></span>
+      <span className="friday-chart-source">{activeDataset?.meta.provider ?? activeDataset?.data.source ?? "Provider pending"} · {freshness}{activeDataset?.data.asOf ? ` · ${new Date(activeDataset.data.asOf).toLocaleString()}` : ""}</span>
+    </div>
     <section className="technical-toolbar" aria-label="Technical chart toolbar">
       <div className="technical-control-group" aria-label="Chart type">
         {([ ["candlestick", CandlestickChart, "Candles"], ["heikin-ashi", CandlestickChart, "Heikin Ashi"], ["line", LineChart, "Line"], ["area", AreaChart, "Area"] ] as const).map(([value, Icon, label]) => <button key={value} className={activePanel.chartType === value ? "active" : ""} onClick={() => updateWorkspacePanel(activePanel.id, { chartType: value })} aria-pressed={activePanel.chartType === value}><Icon size={16}/>{label}</button>)}
@@ -336,7 +378,7 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
       <div className="technical-timeframes" aria-label="Timeframe">{TECHNICAL_TIMEFRAMES.map((value) => <button key={value} className={activePanel.timeframe === value ? "active" : ""} onClick={() => updateWorkspacePanel(activePanel.id, { timeframe: value })} aria-pressed={activePanel.timeframe === value}>{value}</button>)}</div>
       <div className="technical-range-selector" aria-label="Historical range"><span>Range</span>{TECHNICAL_HISTORICAL_RANGES.map((value) => <button key={value} className={activeRange.range === value ? "active" : ""} onClick={() => updateRange(value)} aria-pressed={activeRange.range === value}>{value === "CUSTOM" ? "Custom" : value}</button>)}</div>
       <div className="technical-layout-controls" aria-label="Chart layout">{([ ["single", "1"], ["two-vertical", "2V"], ["two-horizontal", "2H"], ["four-grid", "4"] ] as const).map(([layout, label]) => <button key={layout} className={workspace.layout === layout ? "active" : ""} aria-label={`${label} chart layout`} aria-pressed={workspace.layout === layout} onClick={() => changeLayout(layout)}><Grid2X2 size={14}/>{label}</button>)}</div>
-      <div className="technical-toolbar-actions"><button onClick={enableAllInOne} title="Enable every study, feature, link and the four-chart layout at once">All-in-one</button><button aria-label="View" title="Fit all data" onClick={() => resetViewRefs.current[activePanel.id]?.()}><RotateCcw size={16}/>Fit all data</button><button onClick={() => void requestFullscreen()}><Expand size={16}/>Full screen</button></div>
+      <div className="technical-toolbar-actions"><button onClick={toggleChartTheme} aria-pressed={chartThemeMode === "light"} title="Chart theme: dark is the default, light is optional">{chartThemeMode === "dark" ? "Light chart" : "Dark chart"}</button><button onClick={enableAllInOne} title="Enable every study, feature, link and the four-chart layout at once">All-in-one</button><button aria-label="View" title="Fit all data" onClick={() => resetViewRefs.current[activePanel.id]?.()}><RotateCcw size={16}/>Fit all data</button><button onClick={() => void requestFullscreen()}><Expand size={16}/>Full screen</button></div>
     </section>
     {activeRange.range === "CUSTOM" && <section className="technical-custom-range" aria-label="Custom historical range"><label>From<input type="date" value={activeRange.from ?? ""} max={activeRange.to ?? new Date().toISOString().slice(0, 10)} onChange={(event) => updateRange("CUSTOM", { from: event.target.value || null })}/></label><label>To<input type="date" value={activeRange.to ?? ""} min={activeRange.from ?? undefined} max={new Date().toISOString().slice(0, 10)} onChange={(event) => updateRange("CUSTOM", { to: event.target.value || null })}/></label><span>{activeRange.availability}{activeRange.reason ? ` · ${activeRange.reason}` : ""}</span></section>}
     {fullscreenError && <div className="technical-control-message" role="status">{fullscreenError}</div>}
@@ -382,11 +424,12 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
           const analytics = panelAnalytics[panel.id] ?? { levels: [], structure: null, divergences: [], advanced: null };
           return <article key={panel.id} className={`technical-chart-card technical-panel ${workspace.activePanelId === panel.id ? "active" : ""}`} onPointerDown={() => setWorkspace((current) => current.activePanelId === panel.id ? current : { ...current, activePanelId: panel.id })} data-panel-id={panel.id}>
             <div className="technical-chart-title technical-panel-header"><div><strong>{response?.data.symbol ?? panel.symbol} · {response?.data.requestedRange ?? panelRange.range} · {response?.data.timeframe ?? panel.timeframe}</strong><span>{response?.data.bars.length ?? 0} verified bars · {panel.chartType}{response?.data.historyStart ? ` · since ${new Date(response.data.historyStart).toLocaleDateString()}` : ""}</span>{!exactResponse && response && <small>Requested {panelRange.range} / {panel.timeframe} · showing previous verified {response.data.requestedRange} / {response.data.timeframe}</small>}</div><div><span>{panelRange.availability}</span><button aria-label={`${maximizedPanelId ? "Restore" : "Maximize"} ${panel.symbol} panel`} onClick={(event) => { event.stopPropagation(); setMaximizedPanelId((current) => current === panel.id ? null : panel.id); }}>{maximizedPanelId === panel.id ? <Minimize2 size={15}/> : <Maximize2 size={15}/>}</button></div></div>
-            {loadingKeys.includes(key) && !response && <div className="technical-empty" role="status" aria-busy="true"><BarChart3/><strong>Loading verified OHLCV…</strong><span>Connecting to the Kairo server data layer.</span></div>}
+            {loadingKeys.includes(key) && !response && <div className="technical-empty" role="status" aria-busy="true"><BarChart3/><strong>Loading verified OHLCV…</strong><span>Connecting to the Friday server data layer.</span></div>}
             {errors[key] && !response && <div className="technical-empty" role="alert"><strong>Technical chart unavailable</strong><span>{errors[key]}</span><button className="button-solid" onClick={() => void load(true)}>Retry</button></div>}
             {response && <TechnicalTerminalChart
               dataset={response.data}
               priceScale={v5Preferences.priceScale}
+              themeMode={chartThemeMode}
               onNavigationControls={(control) => { navigationRefs.current[panel.id] = control; }}
               comparisons={comparisons}
               chartType={panel.chartType}
@@ -422,6 +465,24 @@ export function TechnicalChartWorkspace({ symbol }: { symbol: string }) {
         })}
       </section>
 
+      <aside className="friday-chart-rail" aria-label="Price and key levels">
+        <section><h2>Price</h2><dl>
+          <div><dt>Open</dt><dd>{fmt(heroQuote?.open ?? heroLast?.open)}</dd></div><div><dt>High</dt><dd>{fmt(heroQuote?.dayHigh ?? heroLast?.high)}</dd></div>
+          <div><dt>Low</dt><dd>{fmt(heroQuote?.dayLow ?? heroLast?.low)}</dd></div><div><dt>Close</dt><dd>{fmt(heroPrice)}</dd></div>
+          <div><dt>Change</dt><dd className={heroChange !== null && heroChange < 0 ? "down" : "up"}>{heroChange === null ? "—" : `${fmt(heroChange)} (${fmt(heroChangePct)}%)`}</dd></div>
+          <div><dt>Volume</dt><dd>{(heroQuote?.volume ?? heroLast?.volume) != null ? Intl.NumberFormat(undefined, { notation: "compact" }).format((heroQuote?.volume ?? heroLast?.volume)!) : "—"}</dd></div>
+        </dl></section>
+        <section><h2>Key Levels</h2><dl>
+          <div><dt>Resistance</dt><dd className="down">{fmt(heroResistance, 1)}</dd></div>
+          <div><dt>Support</dt><dd className="up">{fmt(heroSupport, 1)}</dd></div>
+        </dl><small>Auto · nearest qualified swing levels</small></section>
+        <section><h2>Moving Averages</h2><dl>
+          <div><dt><i style={{ background: "#2dd4bf" }} />EMA 50</dt><dd>{fmt(heroEma50)}</dd></div>
+          <div><dt><i style={{ background: "#f59e0b" }} />EMA 200</dt><dd>{fmt(heroEma200)}</dd></div>
+          <div><dt><i style={{ background: "#a78bfa" }} />SSMA 200</dt><dd>{fmt(heroSsma200)}</dd></div>
+        </dl></section>
+        <section className="friday-rsi-card"><h2>RSI (14)</h2><strong>{fmt(heroRsi)}</strong><span>{heroRsi === null ? "Unavailable" : heroRsi >= 70 ? "Overbought" : heroRsi <= 30 ? "Oversold" : "Neutral · Watch"}</span><div className="friday-rsi-scale"><i style={{ left: `${Math.max(0, Math.min(100, heroRsi ?? 50))}%` }} /></div><small>30 Oversold · 70 Overbought</small></section>
+      </aside>
       <aside className="technical-sidebar">
         <section className="technical-v4-productivity"><header><div><span>TECHNICAL WATCHLIST</span><strong>Recent assets</strong></div><small>⌘⇧K</small></header><div className="technical-chips">{workspace.recentSymbols.map((item) => <button key={item} onClick={() => updateWorkspacePanel(activePanel.id, { symbol: item })}>{item}</button>)}</div><p>Recent technical assets stay local to this browser. Use the command palette for workspace actions.</p></section>
         <section><header><div><span>ACTIVE PANEL</span><strong>Configuration</strong></div><ChevronDown size={16}/></header><div className="technical-panel-fields"><input aria-label="Panel symbol" value={activePanel.symbol} onChange={(event) => updateWorkspacePanel(activePanel.id, { symbol: event.target.value.toUpperCase().replace(/[^A-Z0-9.^=-]/g, "").slice(0, 31) })}/><select aria-label="Panel timeframe" value={activePanel.timeframe} onChange={(event) => updateWorkspacePanel(activePanel.id, { timeframe: event.target.value as TechnicalTimeframe })}>{TECHNICAL_TIMEFRAMES.map((value) => <option key={value}>{value}</option>)}</select></div></section>

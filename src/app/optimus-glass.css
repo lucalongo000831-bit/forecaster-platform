@@ -1,4 +1,4 @@
-/* Optimus — Apple-style Glass, cinematic deep blue.
+/* Friday — Apple-style Glass, cinematic deep blue.
    Keeps the blue identity, removes every unreadable white surface/text
    pairing, and gives cards, bars and panels a frosted-glass finish. */
 
@@ -119,7 +119,7 @@ kbd { color: #a9bede !important; background: rgb(20 40 88 / 70%) !important; bor
   .card:hover, .metric-card:hover { transform: none; }
 }
 
-/* Auth + footer: dark glass so the Optimus logo and wordmark stay readable */
+/* Auth + footer: dark glass so the Friday logo and wordmark stay readable */
 .auth-shell { background: transparent; }
 .auth-form-side { background: linear-gradient(160deg, rgb(16 34 82 / 55%), rgb(4 10 30 / 72%)); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
 .auth-form h2 { color: var(--ink); }
@@ -192,3 +192,84 @@ kbd { color: #a9bede !important; background: rgb(20 40 88 / 70%) !important; bor
 }
 .technical-crosshair-tooltip strong { color: var(--ink) !important; border-bottom-color: var(--glass-line) !important; }
 .technical-crosshair-tooltip span { color: #a9bede !important; }
+
+/* Company logos in lists: rounded glass chip, logo fills it */
+.company-logo { overflow: hidden; padding: 0 !important; background: #fff !important; }
+.company-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.watchlist-symbol.company-logo, .table-symbol.company-logo { border-radius: 10px; }
+
+/* Selected/active states: never white text on a white/pale surface */
+button.active, [aria-selected="true"], .tab.active, .segmented button.active,
+.settings-tabs button.active, .calendar-cell.today {
+  background: rgb(37 99 235 / 65%) !important; color: #fff !important;
+}
+option { background: #0a1838; color: #eaf2ff; }
+::selection { background: rgb(56 189 248 / 45%); color: #fff; }
+
+/* Entry: blurred global-markets backdrop, access card in front (Luca, 22 Dec) */
+.market-backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.market-backdrop-board {
+  position: absolute; inset: -6%;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px; padding: 24px;
+  filter: blur(7px) saturate(130%); opacity: .55;
+  transform: scale(1.04);
+}
+.market-backdrop-tile {
+  border: 1px solid rgb(125 211 252 / 22%); border-radius: 16px;
+  background: linear-gradient(160deg, rgb(20 42 92 / 65%), rgb(7 16 42 / 75%));
+  padding: 16px; min-height: 104px;
+}
+.market-backdrop-tile span { color: #cfe4ff; font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+.market-backdrop-tile svg { display: block; width: 100%; height: 44px; margin-top: 14px; }
+.market-backdrop-tile polyline { fill: none; stroke: #38bdf8; stroke-width: 2; }
+.market-backdrop-tile:nth-child(3n) polyline { stroke: #2dd4bf; }
+.market-backdrop-tile:nth-child(4n) polyline { stroke: #f87171; }
+.market-backdrop-veil {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, rgb(4 10 30 / 34%), rgb(3 7 22 / 78%) 78%);
+}
+.auth-shell { position: relative; z-index: 1; }
+
+/* White/pale utility surfaces (pattern, seasonality, transcripts, dialogs):
+   dark glass instead, light text stays readable. Toggle knobs are spans
+   and keep their white dot; company-logo chips keep white by design. */
+div.bg-white, section.bg-white, aside.bg-white, article.bg-white,
+footer.bg-white, details.bg-white, button.bg-white, select.bg-white,
+input.bg-white, a.bg-white, li.bg-white, td.bg-white, th.bg-white {
+  background: linear-gradient(160deg, rgb(20 42 92 / 55%), rgb(7 16 42 / 68%)) !important;
+  color: var(--ink) !important;
+  border-color: var(--glass-line) !important;
+}
+.bg-indigo-50, .bg-indigo-100, .bg-blue-50, .bg-blue-100,
+.bg-slate-50, .bg-slate-100 {
+  background: rgb(37 99 235 / 22%) !important; color: var(--ink) !important;
+}
+.bg-slate-200 { background: rgb(125 211 252 / 22%) !important; }
+.hover\:bg-slate-100:hover, .hover\:bg-slate-50:hover {
+  background: rgb(37 99 235 / 30%) !important; color: #fff !important;
+}
+.border-slate-200, .border-slate-100 { border-color: var(--glass-line) !important; }
+.text-indigo-700, .text-indigo-600, .text-indigo-500 { color: #a5c8ff !important; }
+.text-slate-700, .text-slate-600, .text-slate-500 { color: var(--muted) !important; }
+
+/* Pale semantic surfaces (green/rose/amber/emerald tints in fundamentals,
+   pattern and political views): dark tinted glass, light readable text. */
+.bg-green-50, .bg-emerald-50 { background: rgb(6 90 70 / 26%) !important; color: var(--ink) !important; }
+.bg-green-100, .bg-emerald-100 { background: rgb(6 120 90 / 30%) !important; color: #b8f4df !important; }
+.bg-green-200 { background: rgb(6 140 100 / 34%) !important; color: #d2fff0 !important; }
+.bg-rose-50 { background: rgb(120 20 40 / 24%) !important; color: var(--ink) !important; }
+.bg-rose-100 { background: rgb(150 25 50 / 30%) !important; color: #ffd3dc !important; }
+.bg-amber-50 { background: rgb(90 50 10 / 22%) !important; color: var(--ink) !important; }
+.bg-amber-100 { background: rgb(140 85 15 / 30%) !important; color: #ffe3b3 !important; }
+.bg-slate-300 { background: rgb(125 211 252 / 30%) !important; }
+.text-emerald-800, .text-green-800 { color: #6ee7c8 !important; }
+.text-rose-800 { color: #fda4af !important; }
+.text-amber-800 { color: #fcd34d !important; }
+.text-slate-300 { color: #8fa8cc !important; }
+.border-emerald-200, .border-rose-200, .border-amber-200 { border-color: var(--glass-line) !important; }
+.hover\:bg-emerald-100:hover { background: rgb(6 140 100 / 38%) !important; color: #fff !important; }
+.text-amber-700, .text-amber-600 { color: #fcd34d !important; }
+.text-emerald-700, .text-green-700 { color: #6ee7c8 !important; }
+.text-rose-700, .text-red-700 { color: #fda4af !important; }
+button:disabled { cursor: not-allowed; opacity: .55; }

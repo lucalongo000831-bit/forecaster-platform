@@ -14,7 +14,7 @@ export async function bootstrapConfiguredAdministrator(user: AccountUser) {
   return getDatabase().transaction(async (transaction) => {
     await transaction.execute(sql`select pg_advisory_xact_lock(hashtext('kairo-admin-bootstrap-v1'))`);
     const [current] = await transaction.select({ id: users.id, email: users.email, name: users.name, role: users.role }).from(users).where(eq(users.id, user.id)).limit(1);
-    if (!current || current.email.trim().toLowerCase() !== configuredEmail) throw new AppError("FORBIDDEN", "Account Kairo non valido", 403);
+    if (!current || current.email.trim().toLowerCase() !== configuredEmail) throw new AppError("FORBIDDEN", "Account Friday non valido", 403);
     if (current.role === "ADMIN") return { user: current, status: "ALREADY_ADMIN" as const };
 
     const [aggregate] = await transaction.select({ total: count() }).from(users).where(eq(users.role, "ADMIN"));

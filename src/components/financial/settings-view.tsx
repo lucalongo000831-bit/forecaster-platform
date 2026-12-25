@@ -5,6 +5,7 @@ import { Bell, FileText, LogOut, Palette, RefreshCw, ShieldCheck, UserRound } fr
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Switch } from "@/components/ui/interactive-controls";
+import { GlassThemeGrid } from "@/components/shell/glass-theme-picker";
 import type { AccountUser } from "@/types";
 
 type Envelope<T> = { data?: T; error?: { message?: string } };
@@ -36,6 +37,7 @@ export function SettingsView() {
   const [session, setSession] = useState<SessionViewState>({ status: "CHECKING" });
   const [actionMessage, setActionMessage] = useState("");
   const [promoting, setPromoting] = useState(false);
+  const [tab, setTab] = useState<"profile" | "appearance">("profile");
   const activeRequest = useRef<AbortController | null>(null);
   const requestVersion = useRef(0);
 
@@ -145,18 +147,18 @@ export function SettingsView() {
     <div className="container-shell page-stack">
       <header>
         <span className="page-kicker">Workspace / Account</span>
-        <h1 className="page-title">Make Kairo yours.</h1>
+        <h1 className="page-title">Make Friday yours.</h1>
         <p className="muted mt-3">Identity, security and local display preferences.</p>
       </header>
       <section className="settings-layout grid gap-5 lg:grid-cols-[240px_1fr]">
         <nav className="card h-fit p-3">
-          <button className="settings-nav active"><UserRound/>Profile</button>
-          <button className="settings-nav"><Palette/>Appearance</button>
+          <button type="button" aria-pressed={tab === "profile"} className={`settings-nav ${tab === "profile" ? "active" : ""}`} onClick={() => setTab("profile")}><UserRound/>Profile</button>
+          <button type="button" aria-pressed={tab === "appearance"} className={`settings-nav ${tab === "appearance" ? "active" : ""}`} onClick={() => setTab("appearance")}><Palette/>Appearance</button>
           <Link href="/alerts" className="settings-nav"><Bell/>Notifications</Link>
           <Link href="/preferences/global-market-brief" className="settings-nav"><FileText/>Global brief editor</Link>
         </nav>
         <div className="card p-6 md:p-8">
-          <span className="page-kicker">Private identity</span>
+          {tab === "profile" && <><span className="page-kicker">Private identity</span>
           <h2 className="mt-2 text-2xl font-bold">Account settings</h2>
 
           {session.status === "CHECKING" && <p className="muted mt-6" role="status">Checking secure session…</p>}
@@ -209,15 +211,19 @@ export function SettingsView() {
             </>
           )}
 
-          <div className="mt-8 border-t border-slate-200 pt-6">
+          </>}
+          {tab === "appearance" && <div className="pt-2">
             <h3 className="font-bold">Display preferences</h3>
             <p className="muted mt-1 text-xs">These interface-only preferences remain local to this browser.</p>
-            <div className="mt-5 grid gap-4">
-              <Switch label="Compact financial tables"/>
-              <Switch label="Reduced motion"/>
-              <Switch label="High-contrast chart labels"/>
+            <h4 className="mt-6 font-bold">Glass colour</h4>
+            <p className="muted mt-1 text-xs">Ten colours, change anytime. Applies instantly and stays saved in this browser.</p>
+            <div className="mt-4"><GlassThemeGrid/></div>
+            <div className="mt-6 grid gap-4">
+              <Switch label="Compact financial tables" storageKey="friday-pref-compact-tables"/>
+              <Switch label="Reduced motion" storageKey="friday-pref-reduced-motion"/>
+              <Switch label="High-contrast chart labels" storageKey="friday-pref-high-contrast"/>
             </div>
-          </div>
+          </div>}
         </div>
       </section>
     </div>

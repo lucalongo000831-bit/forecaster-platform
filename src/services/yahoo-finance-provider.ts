@@ -36,7 +36,12 @@ import type {
 const DEFAULT_SYMBOL = "NVDA";
 const DEFAULT_REF: InstrumentRef = { market: "nasdaq", symbol: DEFAULT_SYMBOL };
 const WATCHLIST_SYMBOLS = ["AAPL", "MSFT", "NVDA", "TSLA"];
-const DISCOVERY_SYMBOLS = ["AAPL", "MSFT", "NVDA", "TSLA", "SPY", "^GSPC", "BTC-USD", "ENI.MI", "STLAM.MI"];
+const DISCOVERY_SYMBOLS = [
+  "AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "AMD", "MU",
+  "ASML", "QCOM", "MRVL", "CRDO", "ARM", "SMCI", "PLTR", "COIN", "NFLX", "ORCL",
+  "CRM", "ADBE", "INTC", "TSM", "SPY", "QQQ", "DIA", "IWM", "GLD", "TLT",
+  "^GSPC", "^NDX", "^DJI", "BTC-USD", "ETH-USD", "ENI.MI", "STLAM.MI", "ISP.MI", "UCG.MI", "RACE.MI",
+];
 const SHELL_SEARCH_RESULTS: ShellData["searchResults"] = [
   ["Apple Inc.", "AAPL", "NASDAQ", "EQUITY"],
   ["Microsoft Corporation", "MSFT", "NASDAQ", "EQUITY"],
@@ -113,6 +118,13 @@ export class YahooFinanceProvider implements FinancialDataProvider {
         price: quote.price,
         currency: quote.currency,
         href: instrumentHref(quote.symbol, quote.exchange, quote.quoteType),
+        changePercent: quote.changePercent,
+        volume: quote.volume,
+        marketCap: quote.marketCap,
+        dayHigh: quote.dayHigh,
+        dayLow: quote.dayLow,
+        asOf: quote.asOf ?? undefined,
+        isDelayed: quote.isDelayed,
         source: quote.source,
       }));
     }, async () => []);
@@ -393,7 +405,7 @@ export class YahooFinanceProvider implements FinancialDataProvider {
           spotlight,
           spotlightSeries: toTimeSeries(chart.data.points),
           briefTitle: "Narrative automatica non disponibile",
-          briefBody: "Automated narrative is currently unavailable while Kairo AI is disabled.",
+          briefBody: "Automated narrative is currently unavailable while Friday AI is disabled.",
           portfolioValue: null,
           monthlyPortfolioChange: null,
           signalSummary: "Dato non disponibile",

@@ -49,6 +49,8 @@ const serverEnvironmentSchema = z.object({
   EODHD_API_TOKEN: optionalSecret,
   FINNHUB_API_KEY: optionalSecret,
   COINGECKO_API_KEY: optionalSecret,
+  TWELVE_DATA_API_KEY: optionalSecret,
+  TWELVE_DATA_BASE_URL: trustedProviderUrl("https://api.twelvedata.com", ["https:"], ["api.twelvedata.com"]),
   COINGECKO_API_MODE: z.enum(["demo", "pro"]).default("pro"),
   SEC_USER_AGENT: optionalString,
   ENABLE_ESEF_INGESTION: booleanFlag,
@@ -60,8 +62,8 @@ const serverEnvironmentSchema = z.object({
   CRON_SECRET: optionalSecret,
   INTERNAL_API_SECRET: optionalSecret,
   SENTRY_DSN: optionalUrl,
-  MARKET_DATA_PRIMARY_PROVIDER: z.enum(["massive", "yahoo", "fmp"]).default("massive"),
-  MARKET_DATA_FALLBACK_PROVIDER: z.enum(["massive", "yahoo", "fmp"]).default("yahoo"),
+  MARKET_DATA_PRIMARY_PROVIDER: z.enum(["twelvedata", "massive", "yahoo", "fmp"]).default("massive"),
+  MARKET_DATA_FALLBACK_PROVIDER: z.enum(["twelvedata", "massive", "yahoo", "fmp"]).default("yahoo"),
   FUNDAMENTALS_PRIMARY_PROVIDER: z.enum(["fmp", "yahoo"]).default("fmp"),
   NEWS_PRIMARY_PROVIDER: z.enum(["alpha-vantage", "yahoo"]).default("alpha-vantage"),
   ENABLE_REALTIME_DATA: booleanFlag,
@@ -71,6 +73,12 @@ const serverEnvironmentSchema = z.object({
   ENABLE_AI_NEWS_ANALYSIS: booleanFlag,
   ENABLE_DEMO_DATA: booleanFlag,
   ENABLE_BACKTEST_API: booleanFlag,
+  // Default "private": the site is access-gated and not sold yet, so the
+  // configured personal providers must keep working. Switch explicitly to
+  // "free" (official sources + branded widgets) or "commercial" (licensed
+  // providers only) before opening subscriptions to the public.
+  FRIDAY_DATA_USE_MODE: z.enum(["private", "free", "commercial"]).default("private"),
+  FRIDAY_LICENSED_PROVIDERS: optionalString,
 });
 
 const publicEnvironmentSchema = z.object({
@@ -112,6 +120,7 @@ export function getEnvironmentStatus(source: NodeJS.ProcessEnv = process.env) {
     eodhdConfigured: Boolean(env.EODHD_API_TOKEN),
     finnhubConfigured: Boolean(env.FINNHUB_API_KEY),
     coinGeckoConfigured: Boolean(env.COINGECKO_API_KEY),
+    twelveDataConfigured: Boolean(env.TWELVE_DATA_API_KEY),
     secConfigured: Boolean(env.SEC_USER_AGENT),
     esefEnabled: env.ENABLE_ESEF_INGESTION,
     cronConfigured: Boolean(env.CRON_SECRET),

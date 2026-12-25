@@ -156,7 +156,8 @@ export default async function CotPage({
       </section>
       <p className="muted">
         Source: CFTC public reporting (publicreporting.cftc.gov), cached by
-        the Optimus provider gateway. Weekly data, published with a lag.
+        the Friday provider gateway. Weekly data, published with a lag.
+        {latestDate ? ` Latest report in this view: ${latestDate}; positions are as of that date, not live.` : " No current report date is available."}
       </p>
     </main>
   );

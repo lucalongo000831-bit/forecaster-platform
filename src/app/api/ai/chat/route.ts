@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       start(controller) {
         const emit = (event: KairoStreamEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
         const abortController = new AbortController();
-        const timeout = setTimeout(() => abortController.abort(new Error("Kairo timeout")), config.requestTimeoutMs);
+        const timeout = setTimeout(() => abortController.abort(new Error("Friday timeout")), config.requestTimeoutMs);
         const onAbort = () => abortController.abort(request.signal.reason);
         request.signal.addEventListener("abort", onAbort, { once: true });
 
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
             emit({ type: "done" });
           } catch {
             const aborted = abortController.signal.aborted;
-            emit({ type: "error", message: aborted ? "Generazione interrotta o scaduta. Riprova." : "Ask Kairo non è temporaneamente disponibile. Riprova.", retryable: true });
+            emit({ type: "error", message: aborted ? "Generazione interrotta o scaduta. Riprova." : "Ask Friday non è temporaneamente disponibile. Riprova.", retryable: true });
           } finally {
             clearTimeout(timeout);
             request.signal.removeEventListener("abort", onAbort);

@@ -1,24 +1,20 @@
 import Image from "next/image";
 
-/** The Optimus symbol: a glass "O" cut by an ascending market line. */
-export function OptimusMark({ className = "brand-mark" }: { className?: string }) {
+/** Friday Terminal F glass logo, shared with @FridayTerminal. */
+export function FridayMark({ className = "brand-mark" }: { className?: string }) {
   return (
     <span className={className} aria-hidden="true">
-      <Image src="/optimus-mark.webp" alt="" width={512} height={512} priority />
+      <Image src="/friday-terminal-logo.webp" alt="" width={512} height={512} priority />
     </span>
   );
 }
 
-/** Full Optimus lockup (symbol + wordmark) for hero-sized placements. */
-export function OptimusLogo({ width = 320, priority = false }: { width?: number; priority?: boolean }) {
+/** Full Friday Terminal lockup. */
+export function FridayLogo({ width = 320 }: { width?: number; priority?: boolean }) {
   return (
-    <Image
-      src="/optimus-logo.webp"
-      alt="OPTIMUS"
-      width={1200}
-      height={434}
-      priority={priority}
-      style={{ width, maxWidth: "100%", height: "auto" }}
-    />
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 14, width, maxWidth: "100%" }} role="img" aria-label="FRIDAY TERMINAL">
+      <span style={{ width: 56, height: 56, flex: "none" }}><FridayMark className="" /></span>
+      <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: "0.22em", color: "#eaf6ff" }}>FRIDAY TERMINAL</span>
+    </span>
   );
 }

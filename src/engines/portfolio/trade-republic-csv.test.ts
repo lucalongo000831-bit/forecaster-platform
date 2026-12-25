@@ -42,6 +42,28 @@ describe("parseTradeRepublicCsv", () => {
     expect(skipped).toHaveLength(1);
   });
 
+  it("keeps cash kinds distinct and never persists cash descriptions", () => {
+    const csv = [HEADER,
+      "2026-12-01T10:15:00.000Z,2026-12-01,DEFAULT,TRADING,BUY,DERIVATIVE,Long Faktor Optionsschein 2,DE000EXAMPLE1,10,5,-51,-1,0,EUR,,,,\"Buy trade DE000EXAMPLE1 Faktor Optionsschein auf EXAMPLE GROUP, quantity: 10\",tx-10",
+      "2026-12-02T10:15:00.000Z,2026-12-02,DEFAULT,CASH,CARD_TRANSACTION,,Shop Name,,,, -20,0,0,EUR,,,,Card payment,tx-11",
+      "2026-12-03T10:15:00.000Z,2026-12-03,DEFAULT,CASH,INTEREST_PAYMENT,,,,,,1.05,0,0,EUR,,,,Interest,tx-12",
+      "2026-12-04T10:15:00.000Z,2026-12-04,DEFAULT,CASH,TRANSFER_INSTANT_INBOUND,,Person Name,,,,500,0,0,EUR,,,,Transfer,tx-13",
+      "2026-12-05T10:15:00.000Z,2026-12-05,DEFAULT,CASH,TRANSFER_INSTANT_OUTBOUND,,Person Name,,,,-200,0,0,EUR,,,,Transfer,tx-14",
+    ].join("\n");
+    const { rows, skipped } = parseTradeRepublicCsv(csv);
+    expect(skipped).toHaveLength(0);
+    expect(rows[0]).toMatchObject({ kind: "BUY", assetClass: "DERIVATIVE", direction: "LONG", factor: 2, underlying: "EXAMPLE GROUP" });
+    expect(rows[1]).toMatchObject({ kind: "CARD", type: "WITHDRAWAL", name: null, symbol: null });
+    expect(rows[2]).toMatchObject({ kind: "INTEREST", type: "DEPOSIT" });
+    expect(rows[3]).toMatchObject({ kind: "TRANSFER_IN", type: "DEPOSIT", name: null });
+    expect(rows[4]).toMatchObject({ kind: "TRANSFER_OUT", type: "WITHDRAWAL", name: null });
+    for (const row of rows) {
+      expect(row.notes).not.toContain("Shop Name");
+      expect(row.notes).not.toContain("Person Name");
+      expect(row.notes).not.toContain("Card payment");
+    }
+  });
+
   it("rejects files that are not the official export", () => {
     expect(() => parseTradeRepublicCsv("a,b,c\n1,2,3")).toThrow();
   });

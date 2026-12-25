@@ -51,8 +51,8 @@ export default async function UpcomingPage({
         <p className="page-kicker">Terminal</p>
         <h1 className="page-title">Upcoming</h1>
         <p className="muted">
-          Earnings and ex-dividend dates for the next {days} days, from the
-          Optimus market calendar. Full macro calendar stays in{" "}
+          Earnings and ex-dividend dates from {from} to {to} ({days} days), checked {from}, from the
+          Friday market calendar. Full macro calendar stays in{" "}
           <Link className="table-action" href="/calendar">
             Calendar <ArrowUpRight size={14} />
           </Link>
@@ -158,7 +158,7 @@ export default async function UpcomingPage({
                       <td>{String(event.details.frequency ?? "—")}</td>
                     </>
                   )}
-                  <td><span className="badge">{event.provider}</span></td>
+                  <td><span className="badge module-badge">{event.provider}</span></td>
                 </tr>
               );
             })}
@@ -166,7 +166,7 @@ export default async function UpcomingPage({
         </table>
         {!events.length ? (
           <div className="p-10 text-center muted">
-            No {tab} events in this window from the configured providers.
+            No {tab} events in this window from the configured providers. This can mean a holiday or quiet period, not necessarily missing data.
             {availability?.reason ? ` ${availability.reason}` : ""}
           </div>
         ) : null}
