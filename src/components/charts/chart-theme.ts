@@ -20,6 +20,22 @@ export const kairoChartTheme = {
   referenceLine: "#7c8cff",
 } as const;
 
+export const fridayChartThemeLight = {
+  ...kairoChartTheme,
+  background: "#f4f8ff",
+  surface: "#ffffff",
+  grid: "#d7e3f5",
+  textPrimary: "#0b1e3f",
+  textSecondary: "#42597d",
+  axis: "#b9cbe6",
+  crosshair: "#7c97c4",
+} as const;
+
+export type ChartThemeMode = "dark" | "light";
+export function chartThemeFor(mode: ChartThemeMode) {
+  return mode === "light" ? fridayChartThemeLight : kairoChartTheme;
+}
+
 export const kairoRechartsTheme = {
   axis: { fontSize: 11, fill: kairoChartTheme.textSecondary },
   grid: kairoChartTheme.grid,

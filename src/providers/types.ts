@@ -15,6 +15,7 @@ export type ProviderName =
   | "eodhd"
   | "finnhub"
   | "coingecko"
+  | "twelvedata"
   | "sec-edgar"
   | "esef"
   | "bargo"

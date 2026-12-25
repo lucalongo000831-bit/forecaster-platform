@@ -64,6 +64,8 @@ export interface TechnicalChartDataset {
   calculationBars?: MarketChartPoint[];
   coverage?: TechnicalHistoryCoverage;
   warmup?: { requestedBars: number; availableBars: number; status: "READY" | "LIMITED"; policy: string };
+  /** Canonical current quote: header, rail and last bar all read this price. */
+  quote?: { price: number; change: number; changePercent: number; previousClose: number | null; open: number | null; dayHigh: number | null; dayLow: number | null; volume: number | null; marketState: string; asOf: string | null; provider: string } | null;
 }
 
 export interface TechnicalChartResponse {

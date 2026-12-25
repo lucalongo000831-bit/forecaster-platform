@@ -24,6 +24,7 @@ const policies: Partial<Record<ProviderName, ProviderPolicy>> = {
   fmp: { requestsPerSecond: 4, maxConcurrent: 3, circuitFailures: 3, circuitCooldownMs: 120_000 },
   "alpha-vantage": { requestsPerSecond: 1, maxConcurrent: 1, circuitFailures: 2, circuitCooldownMs: 90_000 },
   finnhub: { requestsPerSecond: 1, maxConcurrent: 2, circuitFailures: 3, circuitCooldownMs: 60_000 },
+  twelvedata: { requestsPerSecond: 8, maxConcurrent: 4, circuitFailures: 3, circuitCooldownMs: 60_000 },
   coingecko: { requestsPerSecond: 2, maxConcurrent: 2, circuitFailures: 3, circuitCooldownMs: 60_000 },
   eodhd: { requestsPerSecond: 3, maxConcurrent: 3, circuitFailures: 3, circuitCooldownMs: 90_000 },
 };

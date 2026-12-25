@@ -1,0 +1,39 @@
+/* Friday Glass colour themes — instant switch via [data-glass-theme], persisted in localStorage. Semantic positive/negative colours are untouched. */
+:root, :root[data-glass-theme='blue'] { --gt-bg-1:#050d24; --gt-bg-2:#030714; --gt-glow:37 99 235; --gt-surface:28 52 110; --gt-deep:8 18 46; --gt-accent:#38bdf8; --ink:#eef4ff; --ink-2:#c3d4f5; --muted:#a9bede; --glass:rgb(28 52 110 / 55%); --glass-strong:rgb(8 18 46 / 72%); --glass-line:rgb(37 99 235 / 28%); }
+:root[data-glass-theme='ruby'] { --gt-bg-1:#22060f; --gt-bg-2:#0d0207; --gt-glow:190 24 60; --gt-surface:110 18 42; --gt-deep:46 6 18; --gt-accent:#fb7185; --ink:#fff1f2; --ink-2:#f3ccd5; --muted:#e7b7c2; --glass:rgb(110 18 42 / 55%); --glass-strong:rgb(46 6 18 / 72%); --glass-line:rgb(190 24 60 / 28%); }
+:root[data-glass-theme='emerald'] { --gt-bg-1:#041a12; --gt-bg-2:#010d08; --gt-glow:5 150 105; --gt-surface:10 84 60; --gt-deep:4 34 24; --gt-accent:#34d399; --ink:#ecfdf5; --ink-2:#c2e8d8; --muted:#a7d8c5; --glass:rgb(10 84 60 / 55%); --glass-strong:rgb(4 34 24 / 72%); --glass-line:rgb(5 150 105 / 28%); }
+:root[data-glass-theme='violet'] { --gt-bg-1:#170a33; --gt-bg-2:#09031a; --gt-glow:124 58 237; --gt-surface:66 32 130; --gt-deep:26 12 58; --gt-accent:#a78bfa; --ink:#f5f3ff; --ink-2:#ddd2fb; --muted:#c9bdf0; --glass:rgb(66 32 130 / 55%); --glass-strong:rgb(26 12 58 / 72%); --glass-line:rgb(124 58 237 / 28%); }
+:root[data-glass-theme='gold'] { --gt-bg-1:#1d1403; --gt-bg-2:#0d0801; --gt-glow:217 164 65; --gt-surface:110 80 18; --gt-deep:44 32 6; --gt-accent:#fbbf24; --ink:#fffbeb; --ink-2:#f0dfba; --muted:#e3cfa3; --glass:rgb(110 80 18 / 55%); --glass-strong:rgb(44 32 6 / 72%); --glass-line:rgb(217 164 65 / 28%); }
+:root[data-glass-theme='black'] { --gt-bg-1:#111111; --gt-bg-2:#000000; --gt-glow:115 115 115; --gt-surface:42 42 42; --gt-deep:16 16 16; --gt-accent:#e5e5e5; --ink:#fafafa; --ink-2:#dcdcdc; --muted:#c4c4c4; --glass:rgb(42 42 42 / 55%); --glass-strong:rgb(16 16 16 / 72%); --glass-line:rgb(115 115 115 / 28%); }
+:root[data-glass-theme='silver'] { --gt-bg-1:#151c26; --gt-bg-2:#070b10; --gt-glow:148 163 184; --gt-surface:62 78 98; --gt-deep:24 32 44; --gt-accent:#cbd5e1; --ink:#f8fafc; --ink-2:#dde6f0; --muted:#cbd5e1; --glass:rgb(62 78 98 / 55%); --glass-strong:rgb(24 32 44 / 72%); --glass-line:rgb(148 163 184 / 28%); }
+:root[data-glass-theme='petrol'] { --gt-bg-1:#04201f; --gt-bg-2:#010f10; --gt-glow:20 184 166; --gt-surface:10 84 80; --gt-deep:4 36 36; --gt-accent:#2dd4bf; --ink:#f0fdfa; --ink-2:#c4e9e4; --muted:#a8d8d2; --glass:rgb(10 84 80 / 55%); --glass-strong:rgb(4 36 36 / 72%); --glass-line:rgb(20 184 166 / 28%); }
+:root[data-glass-theme='rose'] { --gt-bg-1:#22071a; --gt-bg-2:#10030c; --gt-glow:219 39 119; --gt-surface:120 22 72; --gt-deep:48 8 30; --gt-accent:#f472b6; --ink:#fdf2f8; --ink-2:#f5d0e2; --muted:#eec3d6; --glass:rgb(120 22 72 / 55%); --glass-strong:rgb(48 8 30 / 72%); --glass-line:rgb(219 39 119 / 28%); }
+:root[data-glass-theme='orange'] { --gt-bg-1:#211004; --gt-bg-2:#0f0601; --gt-glow:234 88 12; --gt-surface:122 48 12; --gt-deep:50 20 4; --gt-accent:#fb923c; --ink:#fff7ed; --ink-2:#f3dcc4; --muted:#ecc9ae; --glass:rgb(122 48 12 / 55%); --glass-strong:rgb(50 20 4 / 72%); --glass-line:rgb(234 88 12 / 28%); }
+
+body { background: radial-gradient(1100px 560px at 85% -14%, rgb(var(--gt-glow) / 34%), transparent 62%), radial-gradient(900px 520px at -14% 108%, rgb(var(--gt-glow) / 16%), transparent 56%), linear-gradient(180deg, var(--gt-bg-1) 0%, var(--gt-bg-2) 100%) !important; background-attachment: fixed !important; color: var(--ink); }
+.card, .soft-card, .table-shell, .calendar-grid, .market-pulse, .metric-card, .launcher, .segmented, .instrument-toolbar, .ci-section, .ci-toolbar, .search-trigger, .header-icon, .icon-button, .button-outline, .button-secondary, .mobile-menu-button, .favorite-button, .event-strip, .lens-brief, .v5-chart-controls, .v5-diagnostics, .kairo-chart, .kairo-chart-empty, .technical-sidebar > section, .technical-v2-featurebar, .technical-v3-featurebar, .technical-range-selector, .technical-panel, .technical-chart-card, .page-stack > section:not(.grid):not(.grid-2):not(.grid-3):not(.table-shell):not(.calendar-grid):not(.market-pulse):not(.discover-panel):not(.lens-brief) { background: linear-gradient(160deg, rgb(var(--gt-surface) / 42%), rgb(var(--gt-deep) / 58%)) !important; border-color: var(--glass-line) !important; color: var(--ink); }
+.app-header, .footer { background: rgb(var(--gt-deep) / 62%) !important; border-color: var(--glass-line) !important; }
+.rail { background: linear-gradient(180deg, rgb(var(--gt-surface) / 78%), rgb(var(--gt-deep) / 88%)) !important; }
+input, select, textarea { background: rgb(var(--gt-deep) / 72%) !important; color: var(--ink) !important; border-color: var(--glass-line) !important; }
+input::placeholder, textarea::placeholder { color: var(--muted) !important; }
+select option { background: var(--gt-bg-1); color: var(--ink); }
+.launcher a:hover, .launcher a.active, .launcher-lock:hover { background: rgb(var(--gt-glow) / 55%) !important; color: #fff !important; }
+.launcher-lock { background: rgb(var(--gt-glow) / 18%) !important; }
+.data-table th, .ci-table th, .calendar-day-label { background: rgb(var(--gt-deep) / 80%) !important; color: var(--ink-2) !important; }
+.data-table tbody tr:hover, .watchlist-row:hover, .calendar-cell:hover { background: rgb(var(--gt-glow) / 16%) !important; }
+.data-table tbody tr.selected { background: rgb(var(--gt-glow) / 26%) !important; }
+.watchlist-symbol, .table-symbol { color: var(--ink); background: rgb(var(--gt-glow) / 30%); }
+.calendar-cell { background: rgb(var(--gt-deep) / 45%) !important; }
+.page-kicker { color: var(--gt-accent); }
+.card:hover, .metric-card:hover { border-color: rgb(var(--gt-glow) / 45%) !important; }
+.brand:hover .brand-mark img { filter: drop-shadow(0 4px 20px rgb(var(--gt-glow) / 75%)); }
+.settings-nav.active { background: rgb(var(--gt-glow) / 35%) !important; color: #fff !important; }
+.settings-nav:hover { background: rgb(var(--gt-glow) / 18%) !important; color: var(--ink) !important; }
+.glass-theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.glass-theme-option { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 13px; border: 1px solid var(--glass-line); background: rgb(var(--gt-deep) / 55%); color: var(--ink); font-size: 12px; font-weight: 750; text-align: left; }
+.glass-theme-option:hover { border-color: rgb(var(--gt-glow) / 55%); }
+.glass-theme-option[aria-pressed="true"] { outline: 2px solid var(--gt-accent); outline-offset: 1px; }
+.glass-theme-swatch { width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; border: 1px solid rgb(255 255 255 / 35%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%); }
+.glass-theme-popover { position: fixed; top: 74px; right: 18px; z-index: 60; width: min(340px, calc(100vw - 32px)); padding: 14px; border-radius: 18px; background: linear-gradient(160deg, rgb(var(--gt-surface) / 88%), rgb(var(--gt-deep) / 94%)); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); backdrop-filter: blur(20px) saturate(160%); }
+.glass-theme-popover .glass-theme-grid { grid-template-columns: repeat(2, 1fr); }
+

@@ -12,6 +12,9 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
   "connect-src 'self'",
+  // Branded TradingView widget (free legal price display) is the only
+  // external frame allowed; without this, default-src 'self' blocks it.
+  "frame-src https://www.tradingview.com",
 ].join("; ");
 
 const nextConfig: NextConfig = {

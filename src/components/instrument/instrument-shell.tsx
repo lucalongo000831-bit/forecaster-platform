@@ -145,7 +145,7 @@ export function InstrumentShell({ children, instrument }: { children: React.Reac
   }, [quote.freshnessType, quote.marketStatus, refreshQuote]);
 
   const freshnessLabel = quote.freshnessType === "REALTIME" ? "LIVE" : quote.freshnessType === "NEAR_REALTIME" ? "LIVE · REST" : quote.freshnessType === "DELAYED" ? `DELAYED${quote.delaySeconds ? ` · ${Math.ceil(quote.delaySeconds / 60)} MIN` : ""}` : quote.freshnessType === "STALE" ? "STALE" : quote.freshnessType === "CACHED" ? "CACHED" : formatDataSource(quote.source, quote.isDelayed);
-  const freshnessTitle = `Provider: ${quote.provider ?? quote.source ?? "unavailable"}\nUpdated: ${quote.sourceTimestamp ? new Date(quote.sourceTimestamp).toLocaleTimeString("en-GB") : "unavailable"}\nMarket: ${instrument.exchange ?? instrument.market}`;
+  const asOf = quote.asOf ?? quote.sourceTimestamp; const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; const asOfLabel = asOf ? new Date(asOf).toLocaleString("en-GB", { timeZone: tz }) : "unavailable"; const freshnessTitle = `Provider: ${quote.provider ?? quote.source ?? "unavailable"}\nAs of: ${asOfLabel} ${tz}\nMarket: ${instrument.exchange ?? instrument.market}`;
 
   return <>
     <section className={`instrument-head container-shell ${compact ? "instrument-compact" : ""}`}>
@@ -161,8 +161,8 @@ export function InstrumentShell({ children, instrument }: { children: React.Reac
         <div className="quote-panel">
           <div className="quote-top"><span>Last price</span><span className="live-indicator" title={freshnessTitle}><i/>{freshnessLabel}</span></div>
           <div className="quote-value">{formatCurrency(quote.price, quote.currency)}</div>
-          <div className="quote-change"><strong>{quote.change > 0 ? "+" : ""}{formatCurrency(quote.change, quote.currency)}</strong><span>{formatPercent(quote.changePercent, true)} today</span></div>
-          <div className="quote-stats"><span><small>Day range</small><strong>{formatCurrency(quote.dayLow, quote.currency)} — {formatCurrency(quote.dayHigh, quote.currency)}</strong></span><span><small>Volume</small><strong>{formatCompactNumber(quote.volume)}</strong></span></div>
+          <div className={`quote-change ${quote.changePercent > 0 ? "positive" : quote.changePercent < 0 ? "negative" : ""}`}><strong>{quote.change > 0 ? "+" : ""}{formatCurrency(quote.change, quote.currency)}</strong><span>{formatPercent(quote.changePercent, true)} today</span></div>
+          <div className="muted text-xs">{quote.provider ?? quote.source ?? "Provider unavailable"} · as of {asOfLabel} {tz} · {quote.marketStatus}</div><div className="quote-stats"><span><small>Day range</small><strong>{formatCurrency(quote.dayLow, quote.currency)} — {formatCurrency(quote.dayHigh, quote.currency)}</strong></span><span><small>Volume</small><strong>{formatCompactNumber(quote.volume)}</strong></span></div>
         </div>
       </div>
       <div className="instrument-toolbar">
@@ -178,7 +178,7 @@ export function InstrumentShell({ children, instrument }: { children: React.Reac
         <button className="agent-cta" onClick={() => openKairo()}><Sparkles size={17}/>Ask Lens</button>
       </div>
       {favoriteError && <p role="alert" className="negative container-shell mt-2 text-sm">{favoriteError}</p>}
-      <div className="event-strip"><span className="event-icon"><BellRing size={17}/></span><span>{instrument.earnings.daysUntil > 0 ? <><strong>Earnings in {instrument.earnings.daysUntil} days</strong><small>Consensus EPS {formatCurrency(instrument.earnings.consensusEps, instrument.currency)} · {instrument.earnings.dateLabel}</small></> : <><strong>Earnings data unavailable</strong><small>No verified event is currently available from the configured providers.</small></>}</span><button><Bot size={16}/>View event brief <ArrowUpRight size={15}/></button></div>
+      <div className="event-strip"><span className="event-icon"><BellRing size={17}/></span><span>{instrument.earnings.daysUntil > 0 ? <><strong>Earnings in {instrument.earnings.daysUntil} days</strong><small>Consensus EPS {formatCurrency(instrument.earnings.consensusEps, instrument.currency)} · {instrument.earnings.dateLabel}</small></> : <><strong>Earnings data unavailable</strong><small>No verified event is currently available from the configured providers.</small></>}</span><Link href={instrumentPath(instrument, "news")}><Bot size={16}/>View event brief <ArrowUpRight size={15}/></Link></div>
     </section>
     {children}
   </>;

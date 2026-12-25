@@ -2,7 +2,6 @@ import { DividendChart, DrawdownChart, MainPriceChart } from "@/components/chart
 import { AnnualPerformanceChart } from "@/components/charts/market-charts";
 import { InsiderTable } from "@/components/financial/financial-tables";
 import { Footer } from "@/components/shell/footer";
-import { RangeControls } from "@/components/ui/interactive-controls";
 import { formatPercent } from "@/lib";
 import { financialDataService } from "@/services";
 import { DataSourceNotice, DataUnavailable } from "@/components/financial/data-state";
@@ -13,7 +12,7 @@ export default async function OverviewPage({ params }: { params: Promise<{ marke
   return <>
     <div className="container-shell page-stack"><DataSourceNotice source={data.source}/>
       <section>
-        <div className="section-row"><span className="section-pill">Price &amp; financial trend</span><RangeControls ranges={["Sales","Net Income","Free Cash Flow","P/E (ttm)","Dividends"]} initial="Net Income"/></div>
+        <div className="section-row"><span className="section-pill">Price trend</span></div>
         <MainPriceChart data={data.priceSeries} referenceValue={instrument.quote.price} currency={instrument.currency}/>
       </section>
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

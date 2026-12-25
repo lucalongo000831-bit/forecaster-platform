@@ -35,7 +35,7 @@ type SortKey = "change" | "price" | "mcap" | "volume";
 export default async function RankingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ group?: string; sort?: string }>;
+  searchParams: Promise<{ group?: string; sort?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const groupKey = params.group && GROUPS[params.group] ? params.group : "indices";
@@ -47,17 +47,21 @@ export default async function RankingsPage({
   const group = GROUPS[groupKey]!;
 
   const result = await financialProviderRouter.quotes(group.symbols).catch(() => null);
-  const rows = [...(result?.data ?? [])].sort((a, b) => {
+  const sortedRows = [...(result?.data ?? [])].sort((a, b) => {
     if (sort === "price") return b.price - a.price;
     if (sort === "mcap") return (b.marketCap ?? 0) - (a.marketCap ?? 0);
     if (sort === "volume") return (b.volume ?? 0) - (a.volume ?? 0);
     return b.changePercent - a.changePercent;
   });
+  const pageSize = 10;
+  const pageCount = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+  const page = Math.min(pageCount, Math.max(1, Number(params.page) || 1));
+  const rows = sortedRows.slice((page - 1) * pageSize, page * pageSize);
 
   const sortLink = (key: SortKey, label: string) => (
     <Link
       className="table-action"
-      href={`/rankings?group=${groupKey}&sort=${key}`}
+      href={`/rankings?group=${groupKey}&sort=${key}&page=1`}
       aria-current={sort === key ? "true" : undefined}
     >
       {label}
@@ -80,7 +84,7 @@ export default async function RankingsPage({
         {Object.entries(GROUPS).map(([key, value]) => (
           <Link
             key={key}
-            href={`/rankings?group=${key}&sort=${sort}`}
+            href={`/rankings?group=${key}&sort=${sort}&page=1`}
             className="card p-5"
             aria-current={key === groupKey ? "page" : undefined}
           >
@@ -108,7 +112,7 @@ export default async function RankingsPage({
           <tbody>
             {rows.map((row, index) => (
               <tr key={row.symbol}>
-                <td>{index + 1}</td>
+                <td>{(page - 1) * pageSize + index + 1}</td>
                 <td>
                   <Link
                     className="table-symbol"
@@ -153,9 +157,14 @@ export default async function RankingsPage({
           </div>
         ) : null}
       </section>
+      <nav className="flex flex-wrap items-center gap-3" aria-label="Rankings pages">
+        <span className="muted">Page {page} of {pageCount} · {sortedRows.length} instruments</span>
+        {page > 1 ? <Link className="table-action" href={`/rankings?group=${groupKey}&sort=${sort}&page=${page - 1}`}>Previous</Link> : null}
+        {page < pageCount ? <Link className="table-action" href={`/rankings?group=${groupKey}&sort=${sort}&page=${page + 1}`}>Next</Link> : null}
+      </nav>
       {result ? (
         <p className="muted">
-          Provider: {result.meta.provider} · fetched {result.meta.fetchedAt}
+          Provider: {result.meta.provider} · fetched {result.meta.fetchedAt} · quotations may be delayed; one provider snapshot is used for the whole table.
         </p>
       ) : null}
     </main>

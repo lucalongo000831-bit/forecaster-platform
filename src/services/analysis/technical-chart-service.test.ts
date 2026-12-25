@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MarketChartPoint, TechnicalTimeframe } from "@/types";
-const mocks = vi.hoisted(() => ({ technicalHistory: vi.fn() }));
+const mocks = vi.hoisted(() => ({ technicalHistory: vi.fn(), quote: vi.fn() }));
 vi.mock("@/providers", () => ({ financialProviderRouter: mocks }));
 import { getTechnicalChartDataset } from "./technical-chart-service";
 function series(from: string, to: string, interval: string): MarketChartPoint[] {
@@ -10,6 +10,7 @@ function series(from: string, to: string, interval: string): MarketChartPoint[] 
 }
 beforeEach(() => {
   vi.useFakeTimers(); vi.setSystemTime(new Date("2026-09-24T20:00:00Z")); vi.clearAllMocks();
+  mocks.quote.mockRejectedValue(new Error("no quote"));
   mocks.technicalHistory.mockImplementation(async (symbol, range, interval, bounds) => ({
     meta: { provider: "yahoo", freshness: "delayed", freshnessType: "DELAYED" },
     data: { symbol, range, interval, exchange: symbol.endsWith("-USD") ? "CRYPTO" : "NASDAQ", currency: "USD", points: series(bounds.from, bounds.to, interval), isDelayed: true, asOf: bounds.to },
@@ -47,5 +48,24 @@ describe("Technical V5 interval/range contract", () => {
     const response = await getTechnicalChartDataset("NVDA", "1D", "10Y");
     expect(response.data.coverage?.coverageStatus).toBe("PARTIAL");
     expect(response.data.warmup?.status).toBe("LIMITED");
+  });
+});
+
+describe("one coherent price on every ticker", () => {
+  it.each(["MU", "NVDA", "AAPL", "SPY", "ASML.AS"])("%s folds the live quote into the last bar", async (symbol) => {
+    mocks.quote.mockResolvedValue({ meta: { provider: "yahoo", freshness: "delayed", freshnessType: "DELAYED", delaySeconds: 900 }, data: { price: 123.45, change: 2.45, changePercent: 2.02, previousClose: 121, open: 121.5, dayHigh: 124, dayLow: 120.5, volume: 999, isDelayed: true, asOf: "2026-09-24T19:45:00Z", marketState: "REGULAR" } });
+    const response = await getTechnicalChartDataset(symbol, "1D", "1Y");
+    expect(response.data.symbol).toBe(symbol);
+    expect(response.data.quote?.price).toBe(123.45);
+    expect(response.data.bars.at(-1)?.close).toBe(123.45);
+    expect(response.data.calculationBars?.at(-1)?.close).toBe(123.45);
+    expect(response.data.bars.at(-1)!.high).toBeGreaterThanOrEqual(123.45);
+    expect(response.data.bars.at(-1)!.low).toBeLessThanOrEqual(123.45);
+  });
+  it("drops a stale quote instead of letting header and chart disagree", async () => {
+    mocks.quote.mockResolvedValue({ meta: { provider: "yahoo", freshness: "stale", freshnessType: "STALE", delaySeconds: 999999 }, data: { price: 555, change: 1, changePercent: 1, previousClose: 554, open: 554, dayHigh: 556, dayLow: 553, volume: 1, isDelayed: true, asOf: "2026-09-10T19:45:00Z", marketState: "CLOSED" } });
+    const response = await getTechnicalChartDataset("NVDA", "1D", "1Y");
+    expect(response.data.quote).toBeNull();
+    expect(response.data.bars.at(-1)?.close).not.toBe(555);
   });
 });

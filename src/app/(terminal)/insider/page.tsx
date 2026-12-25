@@ -77,6 +77,7 @@ export default async function InsiderPage({
     set.add(buy.name);
     buyersBySymbol.set(buy.symbol, set);
   }
+  const latestFiled = rows.map((row) => row.filingDate).filter(Boolean).sort().at(-1);
   const clusters = [...buyersBySymbol.entries()]
     .filter(([, buyers]) => buyers.size >= 2)
     .sort((a, b) => b[1].size - a[1].size);
@@ -139,7 +140,7 @@ export default async function InsiderPage({
         <p className="muted">
           Insider filings for {SYMBOLS.length} liquid names, last {days} days:{" "}
           {rows.length} transactions, {buys.length} buys, {clusters.length}{" "}
-          buying clusters. Window:{" "}
+          buying clusters. Filing window {from} to {to}{latestFiled ? `; latest filing date returned ${latestFiled}` : "; no filing date returned"}. Transaction and filing dates are shown separately because filings can lag trades. Window:{" "}
           {[30, 90, 180].map((option) => (
             <Link key={option} className="table-action" href={`/insider?days=${option}`}>
               {option}d{" "}

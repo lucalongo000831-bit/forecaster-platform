@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { IChartApi, IPriceLine, ISeriesApi, ISeriesMarkersPluginApi, LogicalRange, MouseEventParams, SeriesMarker, SeriesType, Time } from "lightweight-charts";
 import { anchoredVwap, calculateIndicatorSeries, calculateVolumeProfile, drawingDefinition, fibonacciExtension, fibonacciRetracement, heikinAshi, horizontalRayDrawingSegment, normalizeSeriesAtCommonStart, parallelChannelSegments, pitchforkSegments, rayDrawingSegment, rectangleDrawingSegments } from "@/engines/technical";
 import type { MarketStructureResult, MtfTechnicalLevel, PositionPlannerResult, RangedVolumeProfileResult, TechnicalChartDataset, TechnicalChartType, TechnicalDivergence, TechnicalDrawing, TechnicalDrawingPoint, TechnicalDrawingTool, TechnicalIndicatorConfig, TechnicalLevel, TechnicalSessionAnalytics, TechnicalStructureV4Result } from "@/types";
-import { kairoChartTheme } from "../chart-theme";
+import { chartThemeFor, kairoChartTheme, type ChartThemeMode } from "../chart-theme";
 import { atrTrailingStop, directionalMovement, donchianChannels, movingAverageOnVisibleHistory, supertrend } from "@/engines/technical/studies-v5";
 import type { V5PriceScale } from "@/lib/technical-workspace-v5";
 
@@ -24,7 +24,7 @@ function pricePrecision(bars: TechnicalChartDataset["bars"]) {
 }
 function priceLabel(value: number, precision: number) { return value.toLocaleString(undefined, { minimumFractionDigits: precision, maximumFractionDigits: precision }); }
 
-export function TechnicalTerminalChart({ dataset, comparisons, chartType, indicators, drawings, drawingTool, drawingText = "Research note", selectedDrawingId = null, autoLevels = [], showVolumeProfile = false, marketStructure = null, advancedStructure = null, positionPlan = null, structureDensity = "MAJOR", mtfLevels = [], divergences = [], rangedProfiles = [], sessionAnalytics = null, panelId = "panel-1", viewportKey = "default", linkedCrosshair = null, onCrosshairTime, onCreateDrawing, onResetView, priceScale = "LINEAR", onNavigationControls }: {
+export function TechnicalTerminalChart({ dataset, comparisons, chartType, indicators, drawings, drawingTool, drawingText = "Research note", selectedDrawingId = null, autoLevels = [], showVolumeProfile = false, marketStructure = null, advancedStructure = null, positionPlan = null, structureDensity = "MAJOR", mtfLevels = [], divergences = [], rangedProfiles = [], sessionAnalytics = null, panelId = "panel-1", viewportKey = "default", linkedCrosshair = null, onCrosshairTime, onCreateDrawing, onResetView, priceScale = "LINEAR", onNavigationControls, themeMode = "dark" }: {
   dataset: TechnicalChartDataset;
   comparisons: TechnicalChartDataset[];
   chartType: TechnicalChartType;
@@ -51,6 +51,7 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
   onResetView?: (reset: () => void) => void;
   priceScale?: V5PriceScale;
   onNavigationControls?: (control: (action: "LATEST" | "DATE" | "FIT_VISIBLE", date?: string) => boolean) => void;
+  themeMode?: ChartThemeMode;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -133,6 +134,7 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
 
   useEffect(() => {
     if (!hostRef.current || !dataset.bars.length) return;
+    const theme = chartThemeFor(themeMode);
     let disposed = false;
     let chart: IChartApi | null = null;
     let observer: ResizeObserver | null = null;
@@ -146,29 +148,29 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
       chart = chartRef.current ?? library.createChart(hostRef.current, {
         width: hostRef.current.clientWidth,
         height: hostRef.current.clientHeight,
-        layout: { background: { type: library.ColorType.Solid, color: kairoChartTheme.background }, textColor: kairoChartTheme.textSecondary, attributionLogo: true, panes: { separatorColor: kairoChartTheme.grid, separatorHoverColor: kairoChartTheme.primary, enableResize: true }, fontFamily: "var(--font-sans, Inter, ui-sans-serif, system-ui)" },
+        layout: { background: { type: library.ColorType.Solid, color: theme.background }, textColor: theme.textSecondary, attributionLogo: true, panes: { separatorColor: theme.grid, separatorHoverColor: theme.primary, enableResize: true }, fontFamily: "var(--font-sans, Inter, ui-sans-serif, system-ui)" },
         grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-        crosshair: { mode: library.CrosshairMode.Normal, vertLine: { color: kairoChartTheme.crosshair, style: library.LineStyle.Dashed }, horzLine: { color: kairoChartTheme.crosshair, style: library.LineStyle.Dashed } },
+        crosshair: { mode: library.CrosshairMode.Normal, vertLine: { color: theme.crosshair, style: library.LineStyle.Dashed }, horzLine: { color: theme.crosshair, style: library.LineStyle.Dashed } },
         // Subpixel overview spacing lets Fit all include the full returned
         // history, including MAX on mobile. Zooming still reveals each candle.
-        timeScale: { borderColor: kairoChartTheme.axis, timeVisible: !["1D", "1W"].includes(dataset.timeframe), secondsVisible: false, rightOffset: 3, barSpacing: 7, minBarSpacing: 0.001 },
-        rightPriceScale: { borderColor: kairoChartTheme.axis, scaleMargins: { top: 0.08, bottom: 0.08 } },
+        timeScale: { borderColor: theme.axis, timeVisible: !["1D", "1W"].includes(dataset.timeframe), secondsVisible: false, rightOffset: 3, barSpacing: 7, minBarSpacing: 0.001 },
+        rightPriceScale: { borderColor: theme.axis, scaleMargins: { top: 0.08, bottom: 0.08 } },
         handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
         handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
       });
       chartRef.current = chart;
       libraryRef.current = library;
-      chart.applyOptions({ timeScale: { timeVisible: !["1D", "1W"].includes(dataset.timeframe) } });
+      chart.applyOptions({ layout: { background: { type: library.ColorType.Solid, color: theme.background }, textColor: theme.textSecondary }, grid: { vertLines: { visible: false }, horzLines: { visible: false } }, crosshair: { vertLine: { color: theme.crosshair }, horzLine: { color: theme.crosshair } }, timeScale: { borderColor: theme.axis, timeVisible: !["1D", "1W"].includes(dataset.timeframe) } });
       const common = { priceFormat: { type: "price" as const, precision, minMove: 10 ** -precision }, priceLineVisible: false, lastValueVisible: true };
       let primary: AnySeries;
       if (chartType === "candlestick" || chartType === "heikin-ashi") {
         primary = chart.addSeries(library.CandlestickSeries, { ...common, upColor: kairoChartTheme.bullish, downColor: kairoChartTheme.bearish, borderVisible: false, wickUpColor: kairoChartTheme.bullish, wickDownColor: kairoChartTheme.bearish });
         primary.setData(displayBars.map((bar) => ({ time: time(bar.timestamp), open: bar.open, high: bar.high, low: bar.low, close: bar.close })) as never[]);
       } else if (chartType === "area") {
-        primary = chart.addSeries(library.AreaSeries, { ...common, lineColor: kairoChartTheme.primary, topColor: `${kairoChartTheme.primary}42`, bottomColor: `${kairoChartTheme.primary}05`, lineWidth: 2 });
+        primary = chart.addSeries(library.AreaSeries, { ...common, lineColor: theme.primary, topColor: `${theme.primary}42`, bottomColor: `${theme.primary}05`, lineWidth: 2 });
         primary.setData(dataset.bars.map((bar) => ({ time: time(bar.timestamp), value: bar.close })));
       } else {
-        primary = chart.addSeries(library.LineSeries, { ...common, color: kairoChartTheme.primary, lineWidth: 2 });
+        primary = chart.addSeries(library.LineSeries, { ...common, color: theme.primary, lineWidth: 2 });
         primary.setData(dataset.bars.map((bar) => ({ time: time(bar.timestamp), value: bar.close })));
       }
       primaryRef.current = primary;
@@ -183,7 +185,7 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
       for (const indicator of enabled) {
         const values = studySeries.get(indicator.id) ?? {};
         const style = { lineWidth: indicator.lineWidth ?? 2 };
-        if (["SMA", "SMMA", "EMA"].includes(indicator.kind)) addLine(`${indicator.kind} ${indicator.period}`, values.main, indicator.color, 0, style);
+        if (["SMA", "SMMA", "EMA"].includes(indicator.kind)) addLine(`${indicator.kind === "SMMA" ? "SSMA" : indicator.kind} ${indicator.period}`, values.main, indicator.color, 0, style);
         if (indicator.kind === "SUPERTREND") { addLine("Supertrend bullish", values.bullish, indicator.color, 0, style); addLine("Supertrend bearish", values.bearish, kairoChartTheme.bearish, 0, style); }
         if (indicator.kind === "DONCHIAN") for (const key of ["upper", "middle", "lower"]) addLine(`Donchian ${key}`, values[key], indicator.color, 0, style);
         if (indicator.kind === "ATR_STOP") addLine(`ATR stop ${indicator.mode ?? "AUTO"}`, values.main, indicator.color, 0, style);
@@ -207,7 +209,7 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
         if (indicator.kind === "RSI") {
           const rsi = addLine(`RSI ${indicator.period ?? 14}`, calculated.rsi(indicator.period ?? 14), indicator.color, pane, { priceFormat: { type: "price", precision: 1, minMove: .1 } });
           rsi.createPriceLine({ price: 70, color: kairoChartTheme.bearish, lineWidth: 1, lineStyle: library.LineStyle.Dashed, axisLabelVisible: true, title: "70" });
-          rsi.createPriceLine({ price: 50, color: kairoChartTheme.axis, lineWidth: 1, lineStyle: library.LineStyle.Dotted, axisLabelVisible: false, title: "50" });
+          rsi.createPriceLine({ price: 50, color: theme.axis, lineWidth: 1, lineStyle: library.LineStyle.Dotted, axisLabelVisible: false, title: "50" });
           rsi.createPriceLine({ price: 30, color: kairoChartTheme.bullish, lineWidth: 1, lineStyle: library.LineStyle.Dashed, axisLabelVisible: true, title: "30" });
           pane += 1;
         }
@@ -225,7 +227,7 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
       const compareColors = [kairoChartTheme.comparison, "#f4a525", "#9333ea"];
       const normalized = normalizeSeriesAtCommonStart([dataset.bars.map((bar) => ({ timestamp: bar.timestamp, value: bar.close })), ...comparisonData.slice(0, 3).map((comparison) => comparison.bars.map((bar) => ({ timestamp: bar.timestamp, value: bar.close })))]);
       if (comparisonData.length > 0) {
-        const primaryPerformance = chart.addSeries(library.LineSeries, { color: kairoChartTheme.primary, lineWidth: 2, priceScaleId: "compare", priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "custom", formatter: (value: number) => `${value.toFixed(1)}%`, minMove: .01 } }) as AnySeries;
+        const primaryPerformance = chart.addSeries(library.LineSeries, { color: theme.primary, lineWidth: 2, priceScaleId: "compare", priceLineVisible: false, lastValueVisible: true, priceFormat: { type: "custom", formatter: (value: number) => `${value.toFixed(1)}%`, minMove: .01 } }) as AnySeries;
         primaryPerformance.setData(normalized[0].flatMap((value, pointIndex) => value === null ? [] : [{ time: time(dataset.bars[pointIndex].timestamp), value }]) as never[]);
         registry.push({ label: `${dataset.symbol} performance`, series: primaryPerformance, suffix: "%" });
       }
@@ -305,7 +307,7 @@ export function TechnicalTerminalChart({ dataset, comparisons, chartType, indica
       markerPluginRef.current = null;
       setReady(false);
     };
-  }, [calculated, chartType, comparisonSignature, dataset, displayBars, indicators, panelId, viewportKey, studySeries]);
+  }, [calculated, chartType, comparisonSignature, dataset, displayBars, indicators, panelId, themeMode, viewportKey, studySeries]);
 
   useEffect(() => () => {
     chartRef.current?.remove();

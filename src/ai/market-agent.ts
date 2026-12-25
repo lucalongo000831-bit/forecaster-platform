@@ -114,10 +114,10 @@ export async function runKairoAgent(input: AgentInput): Promise<AgentResult> {
       }
     }
     responseItems = [...responseItems, ...(response.output as ResponseOutputItem[]), ...toolOutputs] as unknown as ResponseInput;
-    input.emit({ type: "status", message: toolCalls >= config.maxToolCallsPerTurn ? "Generating Kairo analysis..." : "Building scenarios..." });
+    input.emit({ type: "status", message: toolCalls >= config.maxToolCallsPerTurn ? "Generating Friday analysis..." : "Building scenarios..." });
   }
 
-  input.emit({ type: "status", message: "Generating Kairo analysis..." });
+  input.emit({ type: "status", message: "Generating Friday analysis..." });
   const stream = await client.responses.create({ ...requestBase, input: responseItems, stream: true, tool_choice: "none" }, { signal: input.signal });
   let text = "";
   let responseId: string | undefined;
